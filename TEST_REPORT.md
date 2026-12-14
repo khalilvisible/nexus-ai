@@ -5,7 +5,7 @@
 | Check | Result |
 |---|---|
 | Backend `ruff check app tests migrations` | ✅ All checks passed |
-| Backend `pytest` | ✅ **175 passed, 8 skipped, 0 failed** (+22 hub tests in `tests/test_model_hub.py`, incl. agent-loop-on-gateway ledger tests) |
+| Backend `pytest` | ✅ **182 passed, 8 skipped, 0 failed** (+29 hub tests in `tests/test_model_hub.py`, incl. agent-loop-on-gateway ledger tests and the 0.4.1 Phase-4 fallback/billing + Gmail state-machine tests) |
 | Frontend `tsc --noEmit` | ✅ |
 | Frontend unit tests (Vitest) | ✅ **13 passed** |
 | Frontend production build | ✅ (Model Hub page is a separate lazy chunk; pre-existing vendor-chunk warning unchanged) |

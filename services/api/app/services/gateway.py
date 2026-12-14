@@ -29,6 +29,7 @@ from sqlalchemy.orm import Session
 
 from ..models import ModelRecord, ProviderConfig, UsageLedgerEntry
 from .fallback import (
+    STATUS_FAILED_BILLING_UNKNOWN,
     STATUS_FAILED_FREE,
     STATUS_REJECTED,
     circuit_breakers,
@@ -261,6 +262,20 @@ async def chat_via_gateway(
                     payload_messages, model.name,
                     tools=tools, temperature=temperature, max_tokens=max_tokens,
                 )
+        except asyncio.CancelledError:
+            # Caller cancellation must propagate as cancellation (some
+            # runtimes make CancelledError an Exception subclass). The
+            # provider may still have processed the request, so the
+            # attempt is ledgered with honestly-uncertain billing.
+            latency_ms = round((time.perf_counter() - started) * 1000)
+            record_usage(
+                db, request_id=request_id, provider=provider, model=model,
+                status=STATUS_FAILED_BILLING_UNKNOWN, project_id=project_id,
+                agent_id=agent_id, session_id=session_id, latency_ms=latency_ms,
+                attempt=attempts, fallback_from=fallback_from,
+                error="request cancelled by caller",
+            )
+            raise
         except Exception as exc:  # noqa: BLE001 - classified below
             latency_ms = round((time.perf_counter() - started) * 1000)
             classification = classify_error(exc)

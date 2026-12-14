@@ -24,6 +24,17 @@ All notable changes to NEXUS AI are documented here. The format follows [Keep a 
 
 - Reconciled stale 0.2.0-era status text (`README.md` banner, `IMPLEMENTATION_STATUS.md`, `SECURITY.md` known-gaps, backend package version) with the implemented 0.3.0/0.4.0 feature set.
 
+## [0.4.1] — 2026-12-14
+
+### Fixed
+
+- Gateway cancellation: `asyncio.CancelledError` is now explicitly re-raised after ledgering the attempt as `failed_billing_unknown` (on runtimes where it is an `Exception` subclass it was previously swallowed into a generic gateway error). Phase-4 reliability tests added: 429 fallback without billing ambiguity, timeout-after-transmission non-duplication across candidates, auth abort, invalid-model rejection, cancellation propagation.
+- Gmail integration status now derives honest states (`not_configured`, `oauth_pending`, `connected`, `permission_revoked`, `connection_error`) from configuration/token presence; identity scopes only, mail access always off.
+
+### Packaging
+
+- Version bumped to 0.4.1; `NEXUS-AI-Setup-0.4.1.exe` rebuilt, silently installed and smoke-tested locally (packaged app 0.4.1, hub migration applied, no orphan backend). Full evidence and blockers: `MILESTONE_0.4.1_REPORT.md`.
+
 ## [0.4.0] — 2026-12-14
 
 ### Added

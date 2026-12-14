@@ -3,6 +3,7 @@ gateway ledger, council, benchmarks, tool registry, discovery, Anthropic."""
 
 from __future__ import annotations
 
+import asyncio
 import inspect
 import json
 import threading
@@ -434,6 +435,41 @@ def test_gmail_status_is_honest_without_client_id(monkeypatch):
     assert "gmail.readonly" not in status["identity_scopes"]
 
 
+def test_gmail_status_state_machine(monkeypatch, tmp_path):
+    from app.services.gmail_integration import gmail_status
+
+    monkeypatch.setenv("NEXUS_GOOGLE_CLIENT_ID", "test-client-id")
+    token_file = tmp_path / "google_token.json"
+    monkeypatch.setenv("NEXUS_GOOGLE_TOKEN_PATH", str(token_file))
+
+    # Configured, no token yet: awaiting the official consent flow.
+    assert gmail_status()["state"] == "oauth_pending"
+
+    # Unexpired token present: connected (identity scopes only, always).
+    token_file.write_text(json.dumps({
+        "access_token": "ya29.test",
+        "expires_at": "2999-01-01T00:00:00+00:00",
+    }), encoding="utf-8")
+    status = gmail_status()
+    assert status["state"] == "connected"
+    assert status["gmail_access"] is False and status["mail_scanning"] is False
+
+    # Expired token: back to pending re-authentication, never faked live.
+    token_file.write_text(json.dumps({
+        "access_token": "ya29.old",
+        "expires_at": "2000-01-01T00:00:00+00:00",
+    }), encoding="utf-8")
+    assert gmail_status()["state"] == "oauth_pending"
+
+    # Explicitly revoked grant.
+    token_file.write_text(json.dumps({"revoked": True}), encoding="utf-8")
+    assert gmail_status()["state"] == "permission_revoked"
+
+    # Corrupt token data.
+    token_file.write_text("not json", encoding="utf-8")
+    assert gmail_status()["state"] == "connection_error"
+
+
 class _ProbeHandler(BaseHTTPRequestHandler):
     def log_message(self, *args):
         return
@@ -578,6 +614,158 @@ def test_hub_endpoints(client, db):
     names = {item["name"] for item in tools_list.json()} if tools_list.status_code == 200 else set()
     if names:
         assert {"/council", "/benchmark", "/usage", "/budget", "/privacy"} <= names
+
+
+# --- Phase 4 (0.4.1): fallback/billing reliability ------------------------------
+
+
+def _two_candidate_setup(db, suffix: str, *, first_name: str, second_name: str):
+    """Two paid-cloud providers; priority prefs force ``first`` to rank first."""
+    from app.services.router import load_router_prefs
+
+    first_provider = _provider(db, f"first{suffix}")
+    second_provider = _provider(db, f"second{suffix}")
+    first = _model(db, first_provider, suffix, name=first_name)
+    second = _model(db, second_provider, suffix, name=second_name)
+    prefs_before = load_router_prefs(db)
+    save_router_prefs(db, {"provider_priority": [first_provider.id, second_provider.id]})
+    task = TaskSpec(
+        privacy="selected_providers",
+        allowed_providers=[first_provider.id, second_provider.id],
+    )
+    return first_provider, second_provider, first, second, prefs_before, task
+
+
+def _restore_prefs(db, prefs_before) -> None:
+    save_router_prefs(db, {
+        "provider_priority": prefs_before.get("provider_priority") or [],
+        "daily_budget_usd": prefs_before.get("daily_budget_usd"),
+        "monthly_budget_usd": prefs_before.get("monthly_budget_usd"),
+    })
+
+
+async def test_gateway_429_falls_back_to_next_candidate(client, db, monkeypatch):
+    suffix = uuid.uuid4().hex[:6]
+    fp, sp, first, second, before, task = _two_candidate_setup(
+        db, suffix, first_name="rate-limited", second_name="backup-ok")
+    try:
+        failing = FakeAdapter(error=_status_error(429))
+        working = FakeAdapter("after-429")
+        monkeypatch.setattr(
+            gateway, "get_adapter",
+            lambda provider_: failing if provider_.id == fp.id else working,
+        )
+        outcome = await gateway.chat_via_gateway(
+            db, messages=[{"role": "user", "content": "hi"}],
+            profile="auto", task=task, request_id=f"gw429-{suffix}",
+        )
+        assert outcome.result.content == "after-429"
+        assert outcome.model.id == second.id and outcome.attempts == 2
+        rows = _ledger_rows(db, f"gw429-{suffix}")
+        assert [row.status for row in rows] == ["rejected_before_processing", "succeeded"]
+    finally:
+        _restore_prefs(db, before)
+
+
+async def test_gateway_timeout_after_transmission_is_not_duplicated(client, db, monkeypatch):
+    suffix = uuid.uuid4().hex[:6]
+    fp, sp, first, second, before, task = _two_candidate_setup(
+        db, suffix, first_name="times-out", second_name="must-not-run")
+    try:
+        failing = FakeAdapter(error=TimeoutError("read timed out"))
+        backup = FakeAdapter("should-not-run")
+        monkeypatch.setattr(
+            gateway, "get_adapter",
+            lambda provider_: failing if provider_.id == fp.id else backup,
+        )
+        with pytest.raises(gateway.GatewayError) as excinfo:
+            await gateway.chat_via_gateway(
+                db, messages=[{"role": "user", "content": "hi"}],
+                profile="auto", task=task, request_id=f"gwtimeout-{suffix}",
+            )
+        assert "billing unknown" in str(excinfo.value)
+        assert excinfo.value.attempts == 1
+        assert backup.calls == 0
+        rows = _ledger_rows(db, f"gwtimeout-{suffix}")
+        assert rows[0].status == "failed_possible_billing"
+    finally:
+        _restore_prefs(db, before)
+
+
+async def test_gateway_auth_error_aborts_without_fallback(client, db, monkeypatch):
+    suffix = uuid.uuid4().hex[:6]
+    fp, sp, first, second, before, task = _two_candidate_setup(
+        db, suffix, first_name="bad-auth", second_name="must-not-run-auth")
+    try:
+        failing = FakeAdapter(error=_status_error(401))
+        backup = FakeAdapter("should-not-run")
+        monkeypatch.setattr(
+            gateway, "get_adapter",
+            lambda provider_: failing if provider_.id == fp.id else backup,
+        )
+        with pytest.raises(gateway.GatewayError) as excinfo:
+            await gateway.chat_via_gateway(
+                db, messages=[{"role": "user", "content": "hi"}],
+                profile="auto", task=task, request_id=f"gwauth-{suffix}",
+            )
+        assert str(excinfo.value).startswith("auth:")
+        assert backup.calls == 0
+        rows = _ledger_rows(db, f"gwauth-{suffix}")
+        assert rows[0].status == "rejected_before_processing"
+    finally:
+        _restore_prefs(db, before)
+
+
+async def test_gateway_invalid_model_is_rejected_and_ledgered(client, db):
+    suffix = uuid.uuid4().hex[:6]
+    with pytest.raises(gateway.GatewayError):
+        await gateway.chat_via_gateway(
+            db, messages=[{"role": "user", "content": "hi"}],
+            model_id=f"missing-model-{suffix}", request_id=f"gwinvalid-{suffix}",
+        )
+    rows = _ledger_rows(db, f"gwinvalid-{suffix}")
+    assert len(rows) == 1
+    assert rows[0].status == "rejected_before_processing"
+    assert rows[0].model_id is None
+
+
+async def test_gateway_cancellation_propagates_and_ledgers_uncertain(client, db, monkeypatch):
+    suffix = uuid.uuid4().hex[:6]
+    provider = _provider(db, f"cancel{suffix}")
+    record = _model(db, provider, suffix, name="slow-model")
+
+    class SlowAdapter:
+        async def chat(self, messages, model, **kwargs):
+            await asyncio.sleep(30)
+            return ChatResult(content="too late")
+
+    monkeypatch.setattr(gateway, "get_adapter", lambda provider_: SlowAdapter())
+    task = asyncio.create_task(gateway.chat_via_gateway(
+        db, messages=[{"role": "user", "content": "hi"}],
+        model_id=record.id, request_id=f"gwcancel-{suffix}",
+    ))
+    await asyncio.sleep(0.2)
+    task.cancel()
+    with pytest.raises(asyncio.CancelledError):
+        await task
+    rows = _ledger_rows(db, f"gwcancel-{suffix}")
+    assert len(rows) == 1
+    assert rows[0].status == "failed_billing_unknown"
+    assert "cancelled" in (rows[0].error or "")
+
+
+def test_context_limit_and_connect_timeout_classification():
+    # 400 (context-length/invalid request): not retryable, never billed.
+    invalid = classify_error(_status_error(400))
+    assert invalid.category == "invalid_request" and not invalid.retryable
+    assert invalid.ledger_status == "rejected_before_processing"
+    # Connect timeout happens before transmission: safe to retry elsewhere.
+    connect_timeout = classify_error(
+        httpx.ConnectTimeout("connect timeout", request=httpx.Request("POST", "http://x"))
+    )
+    assert connect_timeout.category == "network"
+    assert not connect_timeout.billable_ambiguous
+    assert connect_timeout.ledger_status == "not_transmitted"
 
 
 def test_async_helpers_run():
