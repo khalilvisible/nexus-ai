@@ -181,12 +181,46 @@ entry; version bumped to 0.4.1 (see Phase 6).
 | 8 | New Windows installer generated | ✅ 0.4.1 NSIS + smoke (unsigned, non-VM) |
 | 9 | Documentation complete | ✅ this report |
 
+## Follow-up executed after the report (same day)
+
+- **Stripped-PATH install test (clean-machine approximation):** uninstalled
+  0.4.1, then installed `NEXUS-AI-Setup-0.4.1.exe /S` with PATH reduced to
+  `System32` only (verified: no `python`, no `node` resolvable), then ran
+  the packaged smoke under the same stripped PATH → **passed**. This proves
+  runtime independence from system Python/Node; it is not a true clean-VM
+  test (same OS/user profile) and is not claimed as one.
+- **Code-signing pipeline (self-signed):** created a self-signed
+  CodeSigningCert (`CN=NEXUS AI Development (self-signed)`, thumbprint
+  `604AEB5060DF839AEC9F79C61B7132DA1A17FCB7`, in CurrentUser\My; PFX kept in
+  Temp, never in the repo), rebuilt with `WIN_CSC_LINK`, and verified:
+  installer + `NEXUS AI.exe` Authenticode signatures present
+  (`Get-AuthenticodeSignature` Status `UnknownError` = signed but chain
+  untrusted, expected for self-signed). Signed installer
+  (258,385,320 bytes, SHA-256
+  `8db939629e5f8e399dc95ce16a58a87e03af659c8ed6b45c0ac9af580a775b93`)
+  reinstalled silently and passed the packaged smoke. SmartScreen will
+  still warn until a CA-issued (OV/EV) certificate is used.
+- **Cloud live (Phase 5):** still blocked — no usable provider key exists
+  on this machine (the only env key present is an unrelated harness
+  variable, not any provider's format, and was not used). Unblock by
+  setting User env vars in your own terminal (never in chat):
+  `NEXUS_LIVE_OPENAI_BASE_URL` + `NEXUS_LIVE_OPENAI_API_KEY`, then the
+  gated live test can be run by the agent.
+- **GitHub Actions (Phase 6):** still blocked — no git remote and `gh` is
+  not authenticated here. Unblock: `gh auth login`, then
+  `gh repo create nexus-ai --public --source . --remote origin --push`
+  and `gh workflow run windows-build.yml --ref
+  release/0.4.0-universal-model-hub` (the workflow supports
+  `workflow_dispatch`).
+
 ## Remaining blockers (in order)
 
 1. Provide at least one cloud API key via Settings/env and run live cloud
    validation (Phase 5) — the main remaining external gate.
-2. Push the branch and execute `windows-build.yml` on GitHub Actions.
-3. Clean-Windows-VM install test; code-signing certificate for release.
+2. Push the branch and execute `windows-build.yml` on GitHub Actions
+   (needs `gh auth login` by the user).
+3. True clean-Windows-VM install test (stripped-PATH approximation done);
+   CA-issued code-signing certificate (self-signed pipeline done).
 4. Optional real Google OAuth client (`NEXUS_GOOGLE_CLIENT_ID/SECRET`) to
    exercise the pending→connected transition end to end.
 5. Optional: re-run Phase 3 with a larger tool-capable model (e.g.
