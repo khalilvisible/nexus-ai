@@ -1,5 +1,35 @@
 # NEXUS AI — Test Report
 
+## Senior QA pass addendum — 2026-12-14
+
+Method: full inventory, coverage-guided probing (72.7% baseline), live
+TestClient probes on fresh DBs (auth matrix, traversal/limits fuzzing,
+malformed stored settings, permission classifier, PathGuard, Gemini
+payload capture), `alembic check` drift detection, Playwright e2e.
+Every bug below was reproduced before fixing; fixes ship with regression
+tests in `tests/test_qa_regressions.py` (+33) and `test_migrations.py`.
+
+| Check | Result |
+|---|---|
+| Backend `pytest` | ✅ **218 passed, 8 skipped** (live-provider gates), 0 failed |
+| Backend coverage (`pytest --cov=app`) | ✅ **73.8%** of 7,622 statements |
+| Backend `ruff check app tests migrations` | ✅ clean |
+| Alembic `check` on fresh DB | ✅ no drift (after new index migration) |
+| Frontend `tsc --noEmit` | ✅ |
+| Frontend unit tests | ✅ **13 Vitest + 5 node:test passed** |
+| Frontend production build | ✅ |
+| Playwright e2e | ✅ **9 passed** (run twice; previously flaky vs backend startup) |
+| Endpoint probe (39 parameterless GETs, fresh DB) | ✅ 0 server errors |
+
+Bugs found & fixed (details in CHANGELOG): safe-mode git write-flag
+approval bypass; Windows `.env.`/`.env `/ADS protected-path bypass;
+Gemini tool-call serialization loss; auth cookie/Bearer precedence and
+scheme casing; custom-command `$10`/casing/`/budget`/`/init` goal bugs;
+malformed MCP/custom settings 500s; missing `usage_ledger` indexes
+(migration `e6f7a8b9c0d1`); `GET /api` SPA fallthrough; e2e startup race.
+Optimizations: file tree/read off the event loop; Fernet instance cached
+with key-rotation invalidation.
+
 ## 0.4.0 Universal Model Hub addendum — 2026-12-14
 
 | Check | Result |

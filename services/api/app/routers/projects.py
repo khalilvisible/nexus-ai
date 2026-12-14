@@ -133,7 +133,9 @@ async def file_tree(project_id: str, db: Session = Depends(get_db)):
     root = Path(project.path).resolve()
     if not root.is_dir():
         raise HTTPException(410, "Project directory is no longer available")
-    return _tree(root, root, "")
+    # Recursive stat/iterdir can take tens of ms on large repos; keep it
+    # off the event loop like the git probes below.
+    return await asyncio.to_thread(_tree, root, root, "")
 
 
 @router.get("/{project_id}/files/read", response_model=FileReadOut)
@@ -146,18 +148,19 @@ async def read_file(project_id: str, path: str, db: Session = Depends(get_db)):
         raise HTTPException(400, str(exc)) from exc
     if not target.is_file():
         raise HTTPException(404, "File not found")
-    if target.stat().st_size > 2_000_000:
+    stat = target.stat()
+    if stat.st_size > 2_000_000:
         raise HTTPException(413, "File is too large to preview")
     try:
-        content = target.read_text(encoding="utf-8")
+        content = await asyncio.to_thread(target.read_text, encoding="utf-8")
     except UnicodeDecodeError:
         mime = mimetypes.guess_type(target.name)[0] or "application/octet-stream"
         raise HTTPException(415, f"Binary file cannot be previewed ({mime})") from None
     return FileReadOut(
         path=path,
         content=content,
-        size=target.stat().st_size,
-        modified_at=target.stat().st_mtime,
+        size=stat.st_size,
+        modified_at=stat.st_mtime,
         language=detect_language(target),
     )
 

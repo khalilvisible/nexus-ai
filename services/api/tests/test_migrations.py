@@ -24,6 +24,20 @@ def test_schema_is_complete_on_migrated_db(db):
     assert database._schema_is_complete() is True
 
 
+def test_usage_ledger_indexes_exist_on_migrated_db(db):
+    # Regression: d4e5f6a7b8c9 created usage_ledger without the indexes the
+    # models declare (index=True); e6f7a8b9c0d1 adds them and
+    # _schema_is_complete now verifies named indexes.
+    init_db()
+    live = {entry["name"] for entry in inspect(engine).get_indexes("usage_ledger")}
+    assert {
+        "ix_usage_ledger_request_id",
+        "ix_usage_ledger_provider_id",
+        "ix_usage_ledger_model_id",
+        "ix_usage_ledger_project_id",
+    } <= live
+
+
 def test_failed_migration_with_complete_schema_repairs_and_continues(db, monkeypatch):
     """Migration failure is logged at ERROR and additively repaired; when
     the live schema matches the models, startup may continue."""

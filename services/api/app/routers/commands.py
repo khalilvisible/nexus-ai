@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import re
 from datetime import UTC, datetime
 from typing import Any
 
@@ -277,7 +278,32 @@ BUILTIN_COMMANDS: list[CommandOut] = [
 
 def _custom_commands(db: Session) -> list[dict[str, Any]]:
     stored = db.get(AppSetting, "custom_commands")
-    return list(stored.value.get("commands", [])) if stored else []
+    if not stored or not isinstance(stored.value, dict):
+        return []
+    raw = stored.value.get("commands", [])
+    if not isinstance(raw, list):
+        return []
+    # Tolerate malformed/legacy entries instead of 500ing every command.
+    return [
+        item
+        for item in raw
+        if isinstance(item, dict) and isinstance(item.get("name"), str) and item["name"]
+    ]
+
+
+def _render_custom_template(template: str, args: str) -> str:
+    # Single-pass substitution so "$10" means the tenth argument, not
+    # "$1" followed by a literal "0" (the old sequential replace bug).
+    values = args.split()
+
+    def replace(match: re.Match[str]) -> str:
+        key = match.group(1)
+        if key in {"ARGUMENTS", "ARGS"}:
+            return args
+        index = int(key)
+        return values[index - 1] if 1 <= index <= len(values) else match.group(0)
+
+    return re.sub(r"\$(ARGUMENTS|ARGS|\d+)", replace, template)
 
 
 def _save_custom(db: Session, commands: list[dict[str, Any]]) -> None:
@@ -331,7 +357,7 @@ async def create_custom_command(payload: dict[str, Any], db: Session = Depends(g
     if not template:
         raise HTTPException(400, "A command template is required")
     commands = _custom_commands(db)
-    if any(item["name"] == name for item in commands):
+    if any(item["name"].lower() == name.lower() for item in commands):
         raise HTTPException(409, "A command with this name already exists")
     command = {
         "name": name,
@@ -357,7 +383,7 @@ async def create_custom_command(payload: dict[str, Any], db: Session = Depends(g
 async def delete_custom_command(command_name: str, db: Session = Depends(get_db)):
     normalized = "/" + command_name.lstrip("/")
     commands = _custom_commands(db)
-    remaining = [item for item in commands if item["name"] != normalized]
+    remaining = [item for item in commands if item["name"].lower() != normalized.lower()]
     if len(remaining) == len(commands):
         raise HTTPException(404, "Command not found")
     _save_custom(db, remaining)
@@ -376,9 +402,7 @@ async def execute_command(payload: CommandExecuteRequest, db: Session = Depends(
 
     custom = next((item for item in _custom_commands(db) if item["name"].lower() == name), None)
     if custom:
-        rendered = custom["template"].replace("$ARGUMENTS", args).replace("$ARGS", args)
-        for index, value in enumerate(args.split(), start=1):
-            rendered = rendered.replace(f"${index}", value)
+        rendered = _render_custom_template(str(custom.get("template", "")), args)
         if custom.get("agent_mode"):
             return _result(
                 "Custom command prepared.",
@@ -600,14 +624,18 @@ async def execute_command(payload: CommandExecuteRequest, db: Session = Depends(
 
         parts = args.split()
         if parts:
+            existing = load_router_prefs(db)
             try:
                 daily = float(parts[0]) if parts[0] != "-" else None
-                monthly = float(parts[1]) if len(parts) > 1 and parts[1] != "-" else None
+                if len(parts) > 1:
+                    monthly = float(parts[1]) if parts[1] != "-" else None
+                else:
+                    monthly = existing["monthly_budget_usd"]
             except ValueError:
                 return _result("Usage: `/budget [daily_usd monthly_usd]` (use `-` to clear one)")
             prefs = save_router_prefs(
                 db,
-                {"provider_priority": load_router_prefs(db)["provider_priority"], "daily_budget_usd": daily, "monthly_budget_usd": monthly},
+                {"provider_priority": existing["provider_priority"], "daily_budget_usd": daily, "monthly_budget_usd": monthly},
             )
         else:
             prefs = load_router_prefs(db)
@@ -656,11 +684,21 @@ async def execute_command(payload: CommandExecuteRequest, db: Session = Depends(
 
     if name == "/mcp":
         stored = db.get(AppSetting, "mcp_servers")
-        servers = stored.value.get("servers", []) if stored else []
-        lines = [
-            f"- {server['name']} — `{' '.join([server['command'], *server.get('args', [])])}`"
-            for server in servers
-        ]
+        raw_servers = (
+            stored.value.get("servers", [])
+            if stored and isinstance(stored.value, dict)
+            else []
+        )
+        servers = raw_servers if isinstance(raw_servers, list) else []
+        lines = []
+        for server in servers:
+            if not isinstance(server, dict):
+                continue
+            server_args = server.get("args", [])
+            argv = [str(server.get("command", ""))] + (
+                [str(arg) for arg in server_args] if isinstance(server_args, list) else []
+            )
+            lines.append(f"- {server.get('name', '?')} — `{' '.join(argv).strip()}`")
         return _result(
             "**MCP servers**\n\n" + ("\n".join(lines) or "No servers configured."), open="settings"
         )
@@ -837,9 +875,9 @@ async def execute_command(payload: CommandExecuteRequest, db: Session = Depends(
             guard.backup(target)
         goals = list(
             db.scalars(
-                select(MemoryEntry).where(
-                    MemoryEntry.project_id == project.id, MemoryEntry.key == "goal"
-                )
+                select(MemoryEntry)
+                .where(MemoryEntry.project_id == project.id, MemoryEntry.key == "goal")
+                .order_by(MemoryEntry.updated_at.desc())
             )
         )
         goal_text = goals[0].content if goals else "Describe the project goal here."

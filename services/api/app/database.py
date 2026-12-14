@@ -82,6 +82,14 @@ def _schema_is_complete() -> bool:
         live_columns = {column["name"] for column in inspector.get_columns(table_name)}
         if not {column.name for column in table.columns} <= live_columns:
             return False
+        # Named indexes are part of the schema contract too: a migration
+        # that forgets one (as d4e5f6a7b8c9 did for usage_ledger) otherwise
+        # passes silently while fresh installs lose the indexes.
+        expected_indexes = {index.name for index in table.indexes if index.name}
+        if expected_indexes:
+            live_indexes = {entry["name"] for entry in inspector.get_indexes(table_name)}
+            if not expected_indexes <= live_indexes:
+                return False
     return True
 
 

@@ -100,9 +100,19 @@ async def require_local_token(request: Request, call_next):
             return await call_next(request)
         cookie = request.cookies.get("nexus_session")
         header = request.headers.get("authorization", "")
-        bearer = header.removeprefix("Bearer ").strip()
-        supplied = cookie or bearer
-        if not supplied or not hmac.compare_digest(supplied, settings.api_token):
+        # Auth scheme is case-insensitive (RFC 9110) and either credential
+        # may be the valid one: a stale cookie must not mask a valid
+        # Bearer token (and vice versa).
+        scheme_parts = header.split(None, 1)
+        bearer = (
+            scheme_parts[1].strip()
+            if len(scheme_parts) == 2 and scheme_parts[0].lower() == "bearer"
+            else ""
+        )
+        candidates = [value for value in (cookie, bearer) if value]
+        if not any(
+            hmac.compare_digest(value, settings.api_token) for value in candidates
+        ):
             return JSONResponse({"detail": "NEXUS session required"}, status_code=401)
     return await call_next(request)
 
@@ -184,7 +194,8 @@ if static_dir and Path(static_dir).is_dir():
 
     @app.get("/{full_path:path}", include_in_schema=False)
     async def serve_spa(full_path: str):
-        if full_path.lower().startswith("api/"):
+        lowered = full_path.lower()
+        if lowered == "api" or lowered.startswith("api/"):
             return JSONResponse({"detail": "Not found"}, status_code=404)
         return FileResponse(_resolve_static_file(Path(static_dir), full_path))
 

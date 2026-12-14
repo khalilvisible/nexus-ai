@@ -13,8 +13,10 @@ async def authorize_websocket(websocket: WebSocket) -> bool:
         return True
     cookie = websocket.cookies.get("nexus_session")
     query_token = websocket.query_params.get("token")
-    supplied = cookie or query_token
-    if supplied and hmac.compare_digest(supplied, settings.api_token):
+    # Either credential may be the valid one; a stale cookie must not
+    # mask a valid query token (and vice versa).
+    candidates = [value for value in (cookie, query_token) if value]
+    if any(hmac.compare_digest(value, settings.api_token) for value in candidates):
         await websocket.accept()
         return True
     await websocket.close(code=4401, reason="NEXUS session required")

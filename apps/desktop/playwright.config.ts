@@ -6,6 +6,9 @@ const port = process.env.NEXUS_E2E_PORT ?? "5173";
 
 export default defineConfig({
   testDir: "./e2e",
+  // Wait for the backend on :8765 too, not just Vite on :5173 (see
+  // e2e/global-setup.ts); otherwise early workers race API startup.
+  globalSetup: "./e2e/global-setup.ts",
   timeout: 60_000,
   fullyParallel: false,
   retries: 0,

@@ -60,6 +60,18 @@ BLOCKED_COMMAND_FRAGMENTS = (
 
 SHELL_OPERATORS = {";", "&&", "||", "|", ">", ">>", "<", "`", "$("}
 
+# `git branch` is only read-only with no arguments (or pure list flags);
+# any other argument creates/deletes/renames a branch.
+_GIT_BRANCH_LIST_FLAGS = {
+    "-a", "--all", "-r", "--remotes", "-l", "--list", "-v", "--verbose",
+    "-vv", "--show-current", "--column", "--no-column", "--format",
+}
+# git subcommands on the safe list whose flags can write files (--output),
+# execute configured external drivers (--ext-diff/--textconv), or read
+# arbitrary paths outside the repo (--no-index). Presence of any of these
+# must escalate to approval despite the safe-listed prefix.
+_GIT_WRITE_FLAGS = ("--output", "--ext-diff", "--textconv", "--no-index")
+
 
 @dataclass
 class CommandDecision:
@@ -105,6 +117,20 @@ def classify_command(command: str, mode: str = "safe") -> CommandDecision:
     has_operator = any(token in SHELL_OPERATORS for token in tokens)
     if has_operator and mode != "full":
         return CommandDecision(False, True, "Shell operators require approval")
+    if tokens[0] == "git" and len(tokens) > 1:
+        subcommand, arguments = tokens[1], tokens[2:]
+        if subcommand == "branch" and any(arg not in _GIT_BRANCH_LIST_FLAGS for arg in arguments):
+            return CommandDecision(
+                False, True, "git branch mutations require approval"
+            )
+        if subcommand in {"diff", "log", "show"} and any(
+            arg == flag or arg.startswith(flag + "=")
+            for arg in arguments
+            for flag in _GIT_WRITE_FLAGS
+        ):
+            return CommandDecision(
+                False, True, "git write-capable flags require approval"
+            )
     if any(tuple(tokens[: len(prefix)]) == prefix for prefix in SAFE_COMMAND_PREFIXES):
         return CommandDecision(True, False, "Command is on the safe list")
     if mode == "workspace":

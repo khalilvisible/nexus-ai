@@ -76,12 +76,18 @@ class MCPManager:
     @staticmethod
     def _configs(db: Session) -> list[dict[str, Any]]:
         stored = db.get(AppSetting, "mcp_servers")
-        if not stored:
+        if not stored or not isinstance(stored.value, dict):
+            return []
+        raw = stored.value.get("servers", [])
+        if not isinstance(raw, list):
             return []
         return [
             server
-            for server in stored.value.get("servers", [])
-            if server.get("enabled", True)
+            for server in raw
+            if isinstance(server, dict)
+            and isinstance(server.get("id"), str)
+            and isinstance(server.get("command"), str)
+            and server.get("enabled", True)
         ]
 
     async def _session(self, config: dict[str, Any]) -> MCPToolSession:

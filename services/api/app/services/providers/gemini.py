@@ -65,18 +65,53 @@ class GeminiAdapter(ProviderAdapter):
         return models
 
     def _contents(self, messages: list[dict[str, Any]]) -> list[dict[str, Any]]:
-        contents = []
+        # Map tool_call_id -> function name from earlier assistant calls so
+        # tool results can be sent as proper functionResponse parts.
+        call_names: dict[str, str] = {}
+        for message in messages:
+            for call in message.get("tool_calls") or []:
+                if isinstance(call, dict) and call.get("id") and call.get("name"):
+                    call_names[str(call["id"])] = str(call["name"])
+        contents: list[dict[str, Any]] = []
         for message in messages:
             role = "model" if message.get("role") == "assistant" else "user"
             text = message.get("content") or ""
+            parts: list[dict[str, Any]] = []
             if message.get("role") == "tool":
-                text = f"Tool result: {text}"
-            parts: list[dict[str, Any]] = [{"text": text}] if text else []
+                name = message.get("name") or call_names.get(
+                    str(message.get("tool_call_id") or "")
+                )
+                if name:
+                    parts.append(
+                        {"functionResponse": {"name": name, "response": {"result": text}}}
+                    )
+                elif text:
+                    parts.append({"text": f"Tool result: {text}"})
+            else:
+                if text:
+                    parts.append({"text": text})
+                for call in message.get("tool_calls") or []:
+                    if isinstance(call, dict) and call.get("name"):
+                        parts.append(
+                            {
+                                "functionCall": {
+                                    "name": call["name"],
+                                    "args": call.get("arguments") or {},
+                                }
+                            }
+                        )
             for image in message.get("images") or []:
                 parts.append(
                     {"inline_data": {"mime_type": "image/png", "data": image}}
                 )
-            contents.append({"role": role, "parts": parts})
+            if not parts:
+                continue
+            # Gemini expects alternating user/model turns; merge consecutive
+            # same-role contents (e.g. system + first user message).
+            if contents and contents[-1]["role"] == role:
+                contents[-1]["parts"].extend(parts)
+            else:
+                contents.append({"role": role, "parts": parts})
         return contents
 
     async def chat(

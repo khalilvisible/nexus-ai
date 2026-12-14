@@ -20,7 +20,21 @@ router = APIRouter(prefix="/api/mcp", tags=["mcp"])
 
 def _load(db: Session) -> list[dict[str, Any]]:
     stored = db.get(AppSetting, "mcp_servers")
-    return list(stored.value.get("servers", [])) if stored else []
+    if not stored or not isinstance(stored.value, dict):
+        return []
+    raw = stored.value.get("servers", [])
+    if not isinstance(raw, list):
+        return []
+    # Tolerate malformed/legacy entries instead of 500ing list/delete/
+    # connect (same hardening as custom slash commands).
+    return [
+        item
+        for item in raw
+        if isinstance(item, dict)
+        and isinstance(item.get("id"), str)
+        and isinstance(item.get("name"), str)
+        and isinstance(item.get("command"), str)
+    ]
 
 
 def _save(db: Session, servers: list[dict[str, Any]]) -> None:
@@ -34,7 +48,7 @@ def _save(db: Session, servers: list[dict[str, Any]]) -> None:
 
 def _statuses(db: Session) -> dict[str, Any]:
     stored = db.get(AppSetting, "mcp_status")
-    return stored.value if stored else {}
+    return stored.value if stored and isinstance(stored.value, dict) else {}
 
 
 def _out(config: dict[str, Any], statuses: dict[str, Any]) -> MCPConfigOut:
