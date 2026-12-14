@@ -1,0 +1,31 @@
+{
+  "name": "nexus-ai",
+  "version": "0.2.0",
+  "private": true,
+  "description": "NEXUS AI — open source autonomous AI development environment for Windows",
+  "license": "Apache-2.0",
+  "workspaces": [
+    "apps/*",
+    "services/api",
+    "packages/*"
+  ],
+  "scripts": {
+    "dev": "concurrently -k -n API,WEB,DESKTOP -c magenta,cyan,yellow \"npm run dev -w @nexus/api\" \"npm run dev -w @nexus/desktop\" \"wait-on http://127.0.0.1:5173 && npm run electron:dev -w @nexus/desktop\"",
+    "dev:web": "concurrently -k -n API,WEB -c magenta,cyan \"npm run dev -w @nexus/api\" \"npm run dev -w @nexus/desktop\"",
+    "build": "npm run build -w @nexus/desktop",
+    "test": "npm run test -w @nexus/desktop && cd services/api && python3 -m pytest -q",
+    "test:api": "cd services/api && python3 -m pytest -q",
+    "test:ui": "npm run test -w @nexus/desktop",
+    "test:e2e": "npm run test:e2e -w @nexus/desktop",
+    "package:win": "npm run build && npm run package:win -w @nexus/desktop",
+    "typecheck": "npm run typecheck -w @nexus/desktop"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.66.0",
+    "concurrently": "^10.1.0",
+    "wait-on": "^9.0.3"
+  },
+  "engines": {
+    "node": ">=20.19.0"
+  }
+}

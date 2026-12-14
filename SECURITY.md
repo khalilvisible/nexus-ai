@@ -1,0 +1,79 @@
+# Security Policy
+
+## Reporting a vulnerability
+
+Do not open a public issue for a security problem. Email the maintainers privately with a description, affected version, reproduction steps, and impact. Include a proof of concept where possible. You can expect an initial response within a few business days.
+
+## Threat model
+
+NEXUS AI executes model-requested tools on the user's machine. The primary risks are:
+
+1. Prompt injection causing destructive file or command operations.
+2. Path traversal outside the project directory.
+3. Secret exposure through file reads, logs, or API responses.
+4. Renderer compromise leading to arbitrary system access.
+5. Untrusted extensions (skills, MCP servers, plugins) requesting excessive permissions.
+6. Credential theft from local storage.
+
+## Controls implemented
+
+### Renderer isolation
+
+- `contextIsolation: true`, `nodeIntegration: false`, `sandbox: true`.
+- Preload exposes only window controls, directory selection, external URL opening, and app info.
+- IPC handlers verify the sender is the main window.
+- Navigation and new windows are blocked; external `http(s)` links open in the system browser.
+- Content Security Policy in packaged mode restricts scripts, connections, objects, and base URIs.
+
+### API boundary
+
+- API binds to `127.0.0.1` only.
+- Packaged mode uses a random per-launch token in an HttpOnly, SameSite=Strict cookie; `/api` requests without it are rejected.
+- CORS is limited to configured development origins.
+- Provider API keys are encrypted with Fernet and never returned by the API. `has_api_key` is the only exposed signal.
+
+### Filesystem
+
+- All agent and project file paths are resolved against the project root; escapes are rejected.
+- `.git`, `.nexus`, `.env`, `.env.local`, `.env.production`, private keys, `credentials.json`, and `secrets.json` are protected from agent writes.
+- Secret files are also blocked from agent reads.
+- Writes create timestamped backups before overwriting.
+- Project root cannot be overwritten or deleted.
+
+### Commands
+
+- Destructive commands (`rm -rf /`, `mkfs`, `format c:`, `shutdown`, registry deletion, etc.) are always blocked.
+- Shell operators require approval outside full-access mode, including when a safe-list prefix is present.
+- Safe mode permits only a fixed read-only/build/test allowlist; other commands require explicit approval.
+- Approval decisions are persisted and audited.
+- Command environment removes `NEXUS_API_TOKEN`.
+
+### Extensions
+
+- Skills declare permissions in frontmatter; imported skills are copied into the user data directory and never executed automatically.
+- MCP servers require explicit configuration; connection tests report errors without exposing secrets.
+- Marketplace installation is not implemented, so untrusted remote packages cannot be installed through this build.
+
+### Audit and recovery
+
+- Project, file, command, approval, agent, skill, and workflow actions write audit events.
+- Agent runs and tool outputs are persisted for inspection.
+- File backups support recovery; Git history is never reset automatically.
+
+## Known gaps
+
+- API keys are encrypted in SQLite, not stored in Windows Credential Manager. Database schema is managed by Alembic migrations (`services/api/migrations/`); pre-Alembic databases are stamped at head without data loss.
+- Browser automation and Computer Use are not implemented; when added they must use allowlists, confirmation, and an emergency stop.
+- GitHub API integration is not implemented, so no OAuth tokens are stored yet.
+- The installer bundles a frozen PyInstaller backend (no system Python needed) and a portable Node.js 22 runtime for PTC batch execution; the Node binary is fetched at packaging time by `scripts/fetch-node-runtime.ps1`.
+- In development (`npm run dev:web`) the API token is unset and the API is unauthenticated: it stays bound to loopback (Vite now binds `127.0.0.1` only) and must never be exposed on a network.
+- The Fernet master key lives in the `secrets/` data directory, ACL-restricted to the current Windows user (`icacls`, inheritance removed) or `0o700`/`0o600` on POSIX. This protects against other local accounts, not against compromise of the user account itself.
+- No public security audit has been performed.
+
+## Hardening recommendations
+
+- Keep the API bound to loopback and do not expose it to a network.
+- Use full-disk encryption on machines storing provider credentials.
+- Review custom commands and skills before enabling them.
+- Prefer local models for private code.
+- Run untrusted projects in a container or separate OS user when possible.

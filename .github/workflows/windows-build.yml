@@ -1,0 +1,174 @@
+name: Windows build
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    tags: ["v*"]
+
+jobs:
+  windows-installer:
+    runs-on: windows-latest
+    timeout-minutes: 45
+    env:
+      CSC_IDENTITY_AUTO_DISCOVERY: "false"
+      # To enable code signing later, add CSC_LINK and CSC_KEY_PASSWORD secrets
+      # and remove CSC_IDENTITY_AUTO_DISCOVERY.
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: package-lock.json
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+          cache-dependency-path: services/api/pyproject.toml
+
+      - name: Cache Electron and electron-builder
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~\AppData\Local\electron\Cache
+            ~\AppData\Local\electron-builder\Cache
+          key: ${{ runner.os }}-electron-38-${{ hashFiles('package-lock.json') }}
+          restore-keys: |
+            ${{ runner.os }}-electron-38-
+
+      - name: Install frontend dependencies
+        run: npm ci
+
+      - name: Install backend dependencies (locked)
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r services/api/requirements.lock
+          python -m pip install -e services/api --no-deps "pyinstaller>=6.10" "pyinstaller-hooks-contrib>=2024.8"
+
+      - name: Audit Python dependencies
+        run: python -m pip_audit -r services/api/requirements.lock
+
+      - name: Ruff
+        working-directory: services/api
+        run: python -m ruff check app tests migrations
+
+      - name: Backend tests
+        working-directory: services/api
+        run: python -m pytest
+
+      - name: Frontend typecheck
+        run: npm run typecheck
+
+      - name: Frontend unit tests
+        run: npm run test:ui
+
+      - name: Frontend production build
+        run: npm run build
+
+      - name: Package backend runtime
+        working-directory: services/api
+        run: python -m PyInstaller --noconfirm --clean nexus-api.spec
+
+      - name: Backend smoke test
+        shell: pwsh
+        run: |
+          $env:NEXUS_PORT = "8791"
+          $env:NEXUS_DATA_DIR = Join-Path $env:RUNNER_TEMP "nexus-smoke"
+          $env:NEXUS_BACKEND_LOG = Join-Path $env:RUNNER_TEMP "nexus-smoke-backend.log"
+          $process = Start-Process -FilePath "services/api/dist/nexus-api/nexus-api.exe" -PassThru -WindowStyle Hidden
+          $healthy = $false
+          try {
+            foreach ($attempt in 1..15) {
+              if ($process.HasExited) { break }
+              try {
+                $health = Invoke-RestMethod -Uri "http://127.0.0.1:8791/api/health" -TimeoutSec 3
+                if ($health.app -eq "NEXUS AI") { $healthy = $true; break }
+              } catch { }
+              Start-Sleep -Seconds 2
+            }
+            if (-not $healthy) {
+              $details = ""
+              if (Test-Path $env:NEXUS_BACKEND_LOG) {
+                $details = Get-Content $env:NEXUS_BACKEND_LOG -Tail 50 | Out-String
+              }
+              throw "Backend smoke test failed. Exit=$($process.ExitCode) Log:`n$details"
+            }
+            Write-Host "Backend smoke test passed: $($health | ConvertTo-Json -Compress)"
+          }
+          finally {
+            Stop-Process -Id $process.Id -Force -ErrorAction SilentlyContinue
+          }
+
+      - name: Upload backend smoke logs
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: windows-backend-smoke-logs
+          path: ${{ runner.temp }}/nexus-smoke-backend.log
+          if-no-files-found: ignore
+
+      - name: Bundle Node.js runtime for PTC batch execution
+        shell: pwsh
+        run: powershell -ExecutionPolicy Bypass -File scripts/fetch-node-runtime.ps1
+
+      - name: Build NSIS installer
+        run: npm run package:win -w "@nexus/desktop"
+
+      - name: Install and smoke-test packaged app
+        shell: pwsh
+        run: |
+          $installer = Get-ChildItem "apps/desktop/release/NEXUS-AI-Setup-*.exe" | Select-Object -First 1
+          if (-not $installer) { throw "Installer not found" }
+          $installDir = Join-Path $env:RUNNER_TEMP "nexus-install"
+          $result = Join-Path $env:RUNNER_TEMP "nexus-smoke-result.json"
+          $dataDir = Join-Path $env:RUNNER_TEMP "nexus-smoke-data"
+          Remove-Item $result -ErrorAction SilentlyContinue
+
+          $install = Start-Process -FilePath $installer.FullName -ArgumentList "/S", "/D=$installDir" -PassThru -Wait
+          if ($install.ExitCode -ne 0) { throw "Installer exited with $($install.ExitCode)" }
+          $exe = Join-Path $installDir "NEXUS AI.exe"
+          if (-not (Test-Path $exe)) { throw "Installed executable not found: $exe" }
+
+          $env:NEXUS_SMOKE_TEST = "1"
+          $env:NEXUS_SMOKE_RESULT = $result
+          $env:NEXUS_DATA_DIR = $dataDir
+          $app = Start-Process -FilePath $exe -ArgumentList "--disable-gpu" -PassThru
+          $deadline = (Get-Date).AddSeconds(90)
+          while ((Get-Date) -lt $deadline -and -not (Test-Path $result)) {
+            if ($app.HasExited) { break }
+            Start-Sleep -Milliseconds 500
+          }
+          if (-not (Test-Path $result)) {
+            Stop-Process -Id $app.Id -Force -ErrorAction SilentlyContinue
+            throw "Packaged app did not write a smoke result. Exit=$($app.ExitCode)"
+          }
+          $payload = Get-Content $result -Raw | ConvertFrom-Json
+          if (-not $payload.ok) {
+            Stop-Process -Id $app.Id -Force -ErrorAction SilentlyContinue
+            throw "Packaged app smoke test failed: $($payload.error)"
+          }
+          if (-not (Test-Path (Join-Path $dataDir "database"))) {
+            throw "Backend did not initialize its data directory under $dataDir"
+          }
+          Write-Host "Packaged app smoke test passed: $($payload | ConvertTo-Json -Compress)"
+          Stop-Process -Id $app.Id -Force -ErrorAction SilentlyContinue
+
+      - name: Upload packaged app smoke result
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: windows-packaged-smoke
+          path: ${{ runner.temp }}/nexus-smoke-result.json
+          if-no-files-found: ignore
+
+      - name: Upload installer
+        uses: actions/upload-artifact@v4
+        with:
+          name: NEXUS-AI-Windows-installer
+          path: apps/desktop/release/*.exe
+          if-no-files-found: error
+          retention-days: 14

@@ -1,0 +1,278 @@
+# NEXUS AI — Test Report
+
+Date: 2026-12-13
+Build: `0.2.0`
+
+## Environment
+
+| Item | Value |
+|---|---|
+| OS | Debian GNU/Linux 12 (bookworm), headless |
+| Python | 3.11.2 (system); 3.11.18 (PyInstaller build venv) |
+| Node.js / npm | 22.23.1 / 10.9.8 |
+| CPU / RAM | 2 vCPU / 4.1 GB |
+| Ollama | 0.40.22 at `127.0.0.1:11434`, model `qwen2.5:0.5b` |
+| Cloud provider credentials | Not available |
+| Windows | Not available in this environment |
+
+## Commands and results
+
+### Backend static analysis
+
+```bash
+cd services/api && python3 -m ruff check app tests backend_entry.py
+```
+
+Result: **All checks passed.**
+
+### Backend tests (offline)
+
+```bash
+cd services/api && python3 -m pytest
+```
+
+Result: **88 passed, 0 failed, 3 skipped**. The skipped tests are the live Ollama,
+live OpenAI-compatible, and live application checks that require real endpoints.
+
+### Backend tests (live Ollama)
+
+```bash
+cd services/api
+NEXUS_LIVE_OLLAMA_URL=http://127.0.0.1:11434 python3 -m pytest
+```
+
+Result: **90 passed, 0 failed, 1 skipped** (27.7 s). The remaining skip is the
+OpenAI-compatible cloud test, which requires `NEXUS_LIVE_OPENAI_BASE_URL` and
+`NEXUS_LIVE_OPENAI_API_KEY`. One full-suite run failed the live agent tool-call assertion
+while the model was under load; the isolated run and two subsequent full runs passed, so that
+model-driven assertion should be treated as potentially flaky with a 0.5B model.
+
+Live evidence:
+
+- `tests/test_live_provider.py::test_live_ollama_discovery_chat_and_stream` passed:
+  real `/api/tags` discovery, a real chat completion, and real streamed chunks from
+  `qwen2.5:0.5b`.
+- `tests/test_live_app.py::test_live_app_ollama_discovery_route_stream_and_tool_call` passed:
+  - `POST /api/providers/ollama/discover` returned `ok: true` and real installed models.
+  - `POST /api/providers/route` selected an `ollama::` model for a coding/tools request.
+  - `POST /api/chat/stream` produced `delta` events and a `done` event with non-empty content.
+  - `POST /api/agents/runs` completed against the real model, which called the real
+    `write_file` tool and created `hello.txt` containing `NEXUS_LIVE_OK`.
+
+Covered by the offline suite:
+
+- Path guard: escape rejection, protected writes, root overwrite, symlink escape, backups, secret read protection.
+- Permissions: safe commands, unknown commands, shell operators in safe and workspace modes, destructive command blocking, full mode.
+- API: health, project CRUD, file write/read/search/delete, path and protected-path rejection, `/init` with non-destructive `--force`, built-in skills, settings round trip, sessions.
+- Agent loop: tool call and completion, approval pause/resume, cancellation, missing model failure.
+- Context compaction: token estimation, model-aware budgets, tool-group-safe cut points, history trimming, manual and automatic compaction, summary chaining, and compaction-failure fallback.
+- Sub-agents: orchestrator delegation to a specialist run, parent/child context, sub-agent metrics, audit, and result integration.
+- PTC batch: TypeScript execution with guarded file tools, direct filesystem denial, approval-required command rejection, and an end-to-end agent run through `run_batch`.
+- User journey: agent writes a real file, runs a real command, records a checkpoint, and restores the session/project/memory from a fresh database session.
+- Discovery guard: a remote provider without an API key is reported `ok: false` with a
+  "Missing API key" reason, its stale models become unavailable, and the model router
+  never selects it. A local provider without a key still works.
+- Provider HTTP integration: Ollama and OpenAI-compatible mock servers covering discovery, streaming chat, registry serialization, and an agent run through the HTTP adapter.
+- Workflows: CRUD, command node execution, human approval pause/resume.
+- Memory: CRUD, scoped listing, and text search.
+- Game Studio: engine catalog and presets, Godot/Unity/Blender scaffold generation, overwrite rejection, MCP tool namespacing, and agent execution of an MCP tool.
+- Screenshot verification: PNG capture metadata, missing-tool error, provider-specific vision message formats, path confinement, vision model selection, permission gating, `/screenshot` success and failure responses, and agent tool availability.
+- Terminal: WebSocket shell session streams command output and closes cleanly; repeated close cycles leave the API responsive.
+
+### Screenshot verification validation
+
+- Platform capture commands, PNG signature/dimension parsing, pruning, and error handling are covered by unit tests.
+- A real capture was attempted in this headless Linux container; ImageMagick reported `unable to open X server`, and the API surfaced that error instead of claiming success.
+- No vision-capable model is installed locally (`qwen2.5:0.5b` only), so real image analysis was not executed. The multimodal message path is tested with a fake adapter for Ollama, OpenAI-compatible, and Gemini formats.
+
+### Reliability fixes
+
+- Terminal WebSocket close no longer blocks the API event loop: the previous `PtyProcess.close()` path
+  could perform a blocking `waitpid()` after EOF and freeze every later request. A regression test
+  opens and closes three terminal sessions and then checks `/api/health`.
+- Timed-out commands now kill the whole process group instead of leaving child processes running.
+- Malformed NDJSON lines and blank lines no longer cause an infinite loop in the renderer stream
+  reader, and callback errors such as server-sent `error` events are no longer swallowed.
+- The static SPA file server rejects sibling-directory prefix escapes with `Path.is_relative_to`.
+- Unhandled API exceptions return a generic message and log the stack trace instead of leaking
+  internal paths.
+- Electron only reuses an already-running backend when its protected endpoints are accessible, and
+  compares origins exactly instead of using string prefixes.
+- Single-provider discovery no longer contacts every configured provider, and dashboard tool
+  versions are cached for five minutes.
+
+### Game Studio generator validation
+
+Real binaries were downloaded and used on the generated output:
+
+- **Godot 4.3** (`Godot_v4.3-stable_linux.x86_64`): generated project launched with
+  `--headless --path <project> --quit-after 120` and exited without script or scene errors.
+- **Blender 4.3.2** (`blender-4.3.2-linux-x64`): `build_scene.py` executed in background
+  mode and exported `exports/game_assets.glb` (197 KB) and `game_scene.blend`.
+- **Unity**: no Unity Editor was available. The generated C# scripts and Editor builder were
+  only checked statically and are **not** verified as compiling or producing a scene.
+- **Engine MCP servers**: presets are documented and exposed by the API, but no real
+  Unity/Blender/Godot MCP server was installed or connected in this environment.
+
+### Performance optimizations
+
+- **Renderer resilience.** A top-level error boundary replaces render crashes with a
+  recoverable error panel instead of a blank window.
+- **Renderer code splitting.** Routes are lazy-loaded and vendor code is split into
+  `react-vendor`, `vendor`, `markdown`, and `terminal` chunks. The initial entry is
+  24.67 kB, plus 283.08 kB of React vendor and 42.46 kB of other vendor code
+  (about 113 kB gzip total). The 305.59 kB Markdown chunk and 330.51 kB terminal chunk
+  load only when their pages open. The previous >500 kB chunk warning is gone.
+- **List payload trimming.** `GET /api/sessions?include_messages=false` returns session
+  metadata without message bodies, and `GET /api/agents/runs?include_events=false`
+  returns run summaries without event payloads. The chat sidebar and agent monitor use
+  these modes, then fetch full details only for the selected item. Measured with 50
+  sessions/runs and 20 child records each: session responses shrank from 482,641 to
+  12,691 bytes (**97.4% smaller**), and run responses from 189,991 to 17,541 bytes
+  (**90.8% smaller**).
+- **Eager loading.** Model registry, session lists, and run lists use `selectinload`
+  where relationships are serialized, removing per-row lazy queries.
+- **SQLite indexes.** Composite indexes cover messages by session/time, events by
+  run/time, runs by project/time and session/time, models by provider/availability,
+  memory by project/scope, workflow runs, and approvals by status/time. `init_db()`
+  creates missing indexes on existing databases without a destructive migration.
+- **Dashboard queries.** Removed six unused queries per dashboard request (five per-run
+  event lookups and one recent-runs query).
+- **Runtime reliability.** SQLite connections set `busy_timeout=5000`, API responses send
+  `Cache-Control: no-store`, all responses send `X-Content-Type-Options: nosniff` and
+  `Referrer-Policy: no-referrer`, and UI polling pauses while the document is hidden.
+
+### Backend packaging
+
+```bash
+cd services/api
+.venv-build-uv/bin/python -m PyInstaller --noconfirm --clean nexus-api.spec
+```
+
+Result: **PyInstaller onedir bundle built successfully on Linux** (85 MB, includes
+`libpython3.11.so.1.0`). The bundled `nexus-api` binary was smoke-tested:
+
+- `/api/health` returned `{"status":"ok","app":"NEXUS AI","version":"0.2.0"}`.
+- `NEXUS_DATA_DIR` and `NEXUS_BACKEND_LOG` were honored.
+- The parent-process watchdog exited the backend when the parent PID disappeared.
+- `POST /api/providers/discover` from the packaged binary returned Ollama as the only
+  live provider; every keyless remote provider reported a missing API key and only
+  `ollama::qwen2.5:0.5b` was marked available.
+- Uvicorn startup/access logs were written to the configured log file.
+- The packaged binary created the new composite indexes on a fresh database and set
+  `busy_timeout=5000`.
+
+The Windows `nexus-api.exe` and NSIS installer were **not** built or executed here.
+
+The Windows CI workflow now also:
+
+- installs the built NSIS artifact silently into a temporary directory,
+- launches `NEXUS AI.exe` with `NEXUS_SMOKE_TEST=1` and `--disable-gpu`,
+- waits for the Electron smoke result (`{ok, origin, dataDir, packaged}`),
+- verifies that the bundled backend initialized its database directory,
+- uploads the smoke result as an artifact.
+
+That CI job has not been run from this environment because there is no Git remote or
+GitHub credential. GitHub's `windows-latest` image is Windows Server, not Windows 10/11, so
+the manual VM checklist remains required for those client systems. `scripts/smoke-installed-app.ps1` repeats the same check on a real
+Windows 10/11 machine after installation.
+
+### Frontend static checks
+
+```bash
+npm run typecheck
+```
+
+Result: **Passed** (`tsc --noEmit`, no errors).
+
+### Frontend unit tests
+
+```bash
+npm run test:ui
+```
+
+Result: **4 passed, 0 failed**.
+
+Covered: class merging, byte formatting, relative time and short IDs, status tone mapping.
+
+### Frontend production build
+
+```bash
+npm run build
+```
+
+Result: **Passed** (Vite production build). The build warns that the main chunk exceeds
+500 kB; code splitting is a future optimization, not a failure.
+
+### End-to-end UI harness
+
+```bash
+npx playwright install chromium
+LD_LIBRARY_PATH=/tmp/chrome-libs/root/usr/lib/x86_64-linux-gnu npm run test:e2e
+```
+
+Result: **9 passed, 0 failed** (26.1 s after the dev server warmed up). The journey covers
+the dashboard, diagnostics panel, provider discovery errors, project creation, chat empty state,
+workflows, skills, a Game Studio run that scaffolds a real Godot project through the UI, the
+screenshot permission toggle, and a console-error audit across every route.
+
+Chromium needed five system libraries (`libatk-1.0`, `libatk-bridge-2.0`, `libatspi`,
+`libXcomposite`, `libXdamage`). Because the container has no root, the Debian packages were
+downloaded with `apt-get download` and extracted with `dpkg-deb -x` into `/tmp/chrome-libs`,
+then exposed through `LD_LIBRARY_PATH`. The first run exposed a 60-second navigation timeout
+while Vite compiled the renderer; `navigationTimeout` is now 120 seconds and the suite is green.
+
+A CI job also runs `npx playwright install --with-deps chromium` followed by
+`npm run test:e2e` on `ubuntu-latest`; that workflow has not been executed from this
+environment.
+
+## Not verified
+
+- **Windows installer.** The NSIS configuration and Windows CI workflow exist, including a
+  silent install plus packaged-app smoke step, but no Windows runner or clean Windows machine
+  was available here. Installation, Electron ↔ FastAPI startup, upgrade, and uninstall
+  behavior remain unverified until that workflow runs. Use
+  [docs/WINDOWS_VALIDATION.md](docs/WINDOWS_VALIDATION.md) on a Windows 10/11 VM.
+- **Cloud provider integration.** No credentials were available. The live OpenAI-compatible
+  test remains skipped and is not counted as verified.
+- **Playwright CI execution.** The journey passes locally with extracted system libraries;
+  the GitHub Actions job has not been run because this environment has no remote or credentials.
+- **Live engine MCP servers.** Unity, Blender, and Godot MCP presets are implemented but no
+  real server was connected; tool discovery and calls against those engines are unverified.
+- **Unity scene compilation.** The generated Unity Editor builder has not been compiled in Unity.
+- **Screenshot capture on a graphical desktop.** The headless container has no display server; capture was only verified to fail honestly. Windows PowerShell and macOS paths are implemented but unexecuted.
+- **Real vision analysis.** No vision model is installed, so `analyze_screenshot` has not been run against a real image model.
+- **Electron window launch.** The container has no display server; Electron security was
+  reviewed statically and the main process syntax was checked with `node --check`.
+- **Windows-specific behavior.** PowerShell smoke scripts, Windows path handling, and
+  installer data preservation require a Windows test machine.
+- **Performance.** No profiling on the target i5-13500 / 32 GB / RTX 2060 configuration.
+
+## Reproduction
+
+```bash
+python -m pip install -e "services/api[dev]"
+npm install
+cd services/api && python3 -m ruff check app tests && python3 -m pytest
+cd ../.. && npm run typecheck && npm run test:ui && npm run build
+
+# Real Ollama validation (requires a running Ollama server and an installed model)
+cd services/api
+NEXUS_LIVE_OLLAMA_URL=http://127.0.0.1:11434 python3 -m pytest
+
+# Packaged backend (Linux validation only; Windows artifact requires CI)
+cd services/api
+.venv-build-uv/bin/python -m PyInstaller --noconfirm --clean nexus-api.spec
+./dist/nexus-api/nexus-api
+
+# Windows installer (requires a Windows runner or machine)
+# .github/workflows/windows-build.yml
+```
+
+## Known test limitations
+
+- Provider behavior is simulated with in-process fake adapters for orchestration tests;
+  live Ollama calls are covered separately by the gated tests above.
+- Cloud-provider wire compatibility is not verified in this environment.
+- The test database is created in a temporary directory and is not cleaned up automatically
+  after the process exits.
