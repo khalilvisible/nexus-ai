@@ -8,7 +8,7 @@ export function TitleBar() {
       <div className="flex items-center gap-2.5">
         <Logo size={20} />
         <span className="text-[11.5px] font-semibold tracking-[0.16em] text-[var(--text)]">NEXUS AI</span>
-        <span className="font-mono text-[9px] text-[var(--text-faint)]">v0.2.0</span>
+        <span className="font-mono text-[9px] text-[var(--text-faint)]">v0.3.0</span>
       </div>
       <div className="no-drag flex items-center gap-1">
         {controls ? (

@@ -12,6 +12,8 @@ from typing import Any
 
 from ..config import settings
 from ..models import AgentRun, ApprovalRequest
+from .browser import BrowserError, fetch_page, run_browser_steps
+from .github import GitHubError, repo_overview, review_pull_request
 from .path_guard import PathGuard, detect_language, safe_relative_path
 from .permissions import classify_command
 from .screenshots import ScreenshotError, capture_screen
@@ -148,6 +150,76 @@ TOOL_SCHEMAS: dict[str, dict[str, Any]] = {
             },
         },
     },
+    "git_overview": {
+        "type": "function",
+        "function": {
+            "name": "git_overview",
+            "description": (
+                "Inspect the project repository: current branch, changed files, branch list, "
+                "recent commits, remotes and detected GitHub owner/repo. Read-only."
+            ),
+            "parameters": {"type": "object", "properties": {}},
+        },
+    },
+    "github_pr_review": {
+        "type": "function",
+        "function": {
+            "name": "github_pr_review",
+            "description": (
+                "Fetch a GitHub pull request by number for this project's origin remote and run a "
+                "deterministic code-review analysis (secret patterns in added lines, large changes, "
+                "missing test changes). Requires the repo to have a GitHub origin remote; token from "
+                "NEXUS_GITHUB_TOKEN/GITHUB_TOKEN when needed."
+            ),
+            "parameters": {
+                "type": "object",
+                "properties": {"number": {"type": "integer", "description": "Pull request number"}},
+                "required": ["number"],
+            },
+        },
+    },
+    "browser_fetch": {
+        "type": "function",
+        "function": {
+            "name": "browser_fetch",
+            "description": (
+                "Fetch a web page and return its title, readable text and links (no JavaScript "
+                "execution). Private/loopback targets are blocked unless allow_local is true and "
+                "browser automation is enabled in Settings → Permissions."
+            ),
+            "parameters": {
+                "type": "object",
+                "properties": {
+                    "url": {"type": "string", "description": "http(s) URL to fetch"},
+                    "allow_local": {"type": "boolean", "default": False},
+                },
+                "required": ["url"],
+            },
+        },
+    },
+    "browser_run": {
+        "type": "function",
+        "function": {
+            "name": "browser_run",
+            "description": (
+                "Run autonomous browser steps in headless Chromium: goto, snapshot, click, fill, "
+                "press, wait, wait_selector, assert_text, assert_selector, screenshot. Requires "
+                "browser automation enabled in Settings → Permissions and Playwright available."
+            ),
+            "parameters": {
+                "type": "object",
+                "properties": {
+                    "steps": {
+                        "type": "array",
+                        "items": {"type": "object"},
+                        "description": "Ordered steps, e.g. [{\"action\":\"goto\",\"url\":\"https://example.com\"},{\"action\":\"assert_text\",\"text\":\"Example\"}]",
+                    },
+                    "allow_local": {"type": "boolean", "default": False},
+                },
+                "required": ["steps"],
+            },
+        },
+    },
     "screenshot": {
         "type": "function",
         "function": {
@@ -258,6 +330,55 @@ class ToolExecutor:
                     min(int(arguments.get("timeout", 120)), settings.max_command_seconds),
                     approved=approved,
                     interactive=interactive,
+                )
+            if name == "git_overview":
+                try:
+                    overview = await repo_overview(self.root)
+                except GitHubError as exc:
+                    return ToolResult(False, str(exc))
+                return ToolResult(True, json.dumps(overview, indent=2)[:20000], overview)
+            if name == "github_pr_review":
+                try:
+                    number = int(arguments.get("number") or 0)
+                except (TypeError, ValueError):
+                    return ToolResult(False, "github_pr_review requires an integer PR number")
+                if number <= 0:
+                    return ToolResult(False, "github_pr_review requires a positive PR number")
+                try:
+                    review = await review_pull_request(self.root, number)
+                except GitHubError as exc:
+                    return ToolResult(False, str(exc))
+                return ToolResult(True, json.dumps(review, indent=2)[:20000], review)
+            if name == "browser_fetch":
+                allow_local = bool(arguments.get("allow_local"))
+                if allow_local and not self.permissions.get("allow_browser"):
+                    return ToolResult(
+                        False,
+                        "Fetching loopback/local targets requires browser automation enabled "
+                        "in Settings → Permissions.",
+                    )
+                try:
+                    page = await fetch_page(str(arguments.get("url", "")), allow_local=allow_local)
+                except BrowserError as exc:
+                    return ToolResult(False, str(exc))
+                return ToolResult(True, json.dumps(page, indent=2)[:20000], page)
+            if name == "browser_run":
+                if not self.permissions.get("allow_browser"):
+                    return ToolResult(
+                        False,
+                        "Browser automation is disabled. Enable it in Settings → Permissions.",
+                    )
+                try:
+                    result = await run_browser_steps(
+                        arguments.get("steps"),
+                        allow_local=bool(arguments.get("allow_local")),
+                    )
+                except BrowserError as exc:
+                    return ToolResult(False, str(exc))
+                return ToolResult(
+                    bool(result.get("ok")),
+                    json.dumps(result, indent=2)[:20000],
+                    result,
                 )
             if name == "screenshot":
                 if not self.permissions.get("allow_screenshots"):

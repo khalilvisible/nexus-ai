@@ -277,6 +277,23 @@ cd services/api
 - The test database is created in a temporary directory and is not cleaned up automatically
   after the process exits.
 
+## Milestone 0.3.0 (2026-12-14)
+
+Pillars A (GitHub Intelligence), B (Browser Automation), C (Advanced Multi-Agent) implemented as
+additive backend services + routers + agent tools + one Intelligence page; full scope and limits in
+[`docs/MILESTONE_0.3.0_PLAN.md`](docs/MILESTONE_0.3.0_PLAN.md).
+
+Results on final code (Windows, Python 3.11.18 venv, portable Node 22.14.0):
+
+- Backend: **120 tests — 113 passed, 7 skipped, 0 failed**; ruff clean.
+- Live browser (real Chromium via Playwright, `NEXUS_LIVE_BROWSER=1`): **passed**.
+- Frontend: typecheck passed, vitest 6/6, build passed, Playwright e2e **9/9** (first run raced a
+  first-boot DB migration/agent-tool merge on the real data dir and failed 2 health-dependent
+  tests; immediate rerun passed — recorded, not hidden).
+- GitHub REST live calls: **not tested** (no token available); covered by fake-transport unit tests
+  plus real local git/worktree tests.
+- Version bumped to 0.3.0; the 0.2.0 installer was not rebuilt in this milestone.
+
 ## Windows final validation (2026-12-14)
 
 Full report: [`docs/RELEASE_VALIDATION_0.2.0.md`](docs/RELEASE_VALIDATION_0.2.0.md); raw evidence in `docs/release-evidence-0.2.0/`.

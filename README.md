@@ -27,6 +27,9 @@ NEXUS AI is a desktop application that combines a local FastAPI runtime, an Elec
 - **Game Studio** — generates complete 3D projects for Godot, Unity, and Blender: a runnable Godot scene, a Unity Editor scene builder, and a Blender scene/asset exporter.
 - **Screenshot verification** — opt-in desktop capture plus vision-model analysis, so the agent can check whether a task succeeded or an error is visible and then correct it.
 - **Workflow engine** — persisted node graphs with agent, command, filesystem, condition, parallel, and approval nodes.
+- **GitHub Intelligence (0.3.0)** — repository overview (branch, status, remotes, commits), worktree create/list/remove, issues and pull-request listing via the GitHub REST API, and deterministic PR code-review findings (secret patterns, large changes, missing tests).
+- **Browser Automation (0.3.0)** — SSRF-guarded page fetch/inspection plus headless-Chromium runs (goto, click, fill, snapshot, assertions, screenshots) for autonomous web tests; Playwright is used when available and reported honestly when not.
+- **Advanced Multi-Agent System (0.3.0)** — dependency-graph task execution across the 12 specialist agents plus the orchestrator: parallel independent tasks, blackboard result sharing between dependent tasks, failure policies, and an optional synthesizer agent that integrates all results.
 - **Real-time events** — WebSocket event bus for run status, tool activity, approvals, and workflow progress.
 
 ## Architecture

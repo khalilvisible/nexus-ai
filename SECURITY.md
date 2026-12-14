@@ -32,6 +32,13 @@ NEXUS AI executes model-requested tools on the user's machine. The primary risks
 - CORS is limited to configured development origins.
 - Provider API keys are encrypted with Fernet and never returned by the API. `has_api_key` is the only exposed signal.
 
+### GitHub Intelligence and browser automation (0.3.0)
+
+- GitHub tokens are read only from `NEXUS_GITHUB_TOKEN`/`GITHUB_TOKEN` in the backend process environment, sent as a bearer header to `api.github.com`, and never returned by the API (`/api/github/status` exposes only whether one is configured).
+- Local git operations run the `git` CLI with argv lists (no shell) inside the registered project path; worktree creation restricts names, refuses existing paths, and removal refuses the main worktree and any unregistered path.
+- Browser fetch/Playwright URLs are validated before use: only http(s), no embedded credentials, 2 MB page cap, manual redirect re-validation (max 5). Private, link-local (including cloud metadata `169.254.169.254`), reserved and multicast targets are always blocked; loopback requires an explicit `allow_local` opt-in (local dev targets).
+- The agent-facing `browser_run` tool is gated by the `allow_browser` permission (default off); the Playwright Node subprocess is spawned with `NEXUS_API_TOKEN` stripped from its environment.
+
 ### Filesystem
 
 - All agent and project file paths are resolved against the project root; escapes are rejected.

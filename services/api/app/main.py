@@ -15,12 +15,15 @@ from .config import settings
 from .database import SessionLocal, init_db
 from .routers import (
     agents,
+    browser,
     chat,
     commands,
     events,
     games,
+    github,
     mcp,
     memory,
+    multi_agent,
     projects,
     providers,
     sessions,
@@ -141,6 +144,9 @@ for router in (
     events.router,
     games.router,
     terminal.router,
+    github.router,
+    browser.router,
+    multi_agent.router,
 ):
     app.include_router(router)
 

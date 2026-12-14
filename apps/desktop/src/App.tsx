@@ -35,6 +35,9 @@ const TerminalPage = lazy(() =>
 const WorkflowsPage = lazy(() =>
   import("./pages/WorkflowsPage").then((module) => ({ default: module.WorkflowsPage }))
 );
+const IntelligencePage = lazy(() =>
+  import("./pages/IntelligencePage").then((module) => ({ default: module.IntelligencePage }))
+);
 
 function RouteFallback() {
   return (
@@ -56,6 +59,7 @@ export function App() {
           <Route path="games" element={<GameStudioPage />} />
           <Route path="agents" element={<AgentsPage />} />
           <Route path="workflows" element={<WorkflowsPage />} />
+          <Route path="intelligence" element={<IntelligencePage />} />
           <Route path="skills" element={<SkillsPage />} />
           <Route path="terminal" element={<TerminalPage />} />
           <Route path="settings" element={<SettingsPage />} />

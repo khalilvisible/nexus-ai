@@ -1,6 +1,6 @@
 # NEXUS AI — Implementation Status
 
-Last updated: 2026-12-13. Status reflects code in this repository and the test evidence in [TEST_REPORT.md](TEST_REPORT.md).
+Last updated: 2026-12-14 (0.3.0 pillars). Status reflects code in this repository and the test evidence in [TEST_REPORT.md](TEST_REPORT.md). See [docs/MILESTONE_0.3.0_PLAN.md](docs/MILESTONE_0.3.0_PLAN.md).
 
 ## Summary
 
@@ -24,6 +24,9 @@ Last updated: 2026-12-13. Status reflects code in this repository and the test e
 | Screenshot verification | 🟡 Implemented | Opt-in desktop capture plus vision-model analysis; capture requires a graphical session and was not exercised here; no vision model is installed |
 | Game Studio | ✅ Implemented | Godot, Unity, and Blender project generators; Godot 4.3 and Blender 4.3 generated projects validated with real binaries; Unity builder not compiled |
 | Workflows | ✅ Implemented | Persisted graph execution, approvals, editor, run history |
+| GitHub Intelligence (0.3.0) | ✅ Implemented, locally verified | Repo overview, worktrees, issues/PRs via REST (env token), deterministic PR review findings; agent tools `git_overview`/`github_pr_review`; live API untested (no token) |
+| Browser Automation (0.3.0) | ✅ Implemented, locally verified | SSRF-guarded fetch + Playwright Chromium steps (goto/click/fill/assert/screenshot); live Chromium test passed; packaged build lacks bundled playwright-core (honest unavailable) |
+| Advanced Multi-Agent (0.3.0) | ✅ Implemented, locally verified | DAG planning with cycle detection, parallel levels, blackboard result sharing, fail-fast/continue policies, synthesizer agent; agent tasks reuse AgentManager |
 | Agent monitor | ✅ Implemented | Roster, runs, approvals, cancellation |
 | Sub-agent orchestration | ✅ Implemented | `delegate_task`, child runs, depth/count limits, sub-agent events |
 | PTC batch execution | ✅ Implemented | TypeScript script in Node permission sandbox with guarded tool bridge |

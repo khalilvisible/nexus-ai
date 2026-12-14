@@ -53,7 +53,7 @@ const defaultSettings: Settings = {
   appearance: { theme: "dark", accent: "emerald", density: "comfortable", reduce_motion: false },
   router: { prefer_local: true, allow_cloud_fallback: true, max_cost_usd: null, auto_route: true },
   data_dir: "",
-  version: "0.2.0",
+  version: "0.3.0",
 };
 
 const AppContext = createContext<AppContextValue | null>(null);

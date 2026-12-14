@@ -33,6 +33,10 @@ AGENTS = [
             "run_command",
             "delegate_task",
             "run_batch",
+            "git_overview",
+            "github_pr_review",
+            "browser_fetch",
+            "browser_run",
             "screenshot",
             "analyze_screenshot"],
         "skills": ["software-development"],
@@ -76,6 +80,10 @@ AGENTS = [
             "write_file",
             "run_command",
             "run_batch",
+            "git_overview",
+            "github_pr_review",
+            "browser_fetch",
+            "browser_run",
             "screenshot",
             "analyze_screenshot"],
         "skills": ["software-development"],
@@ -90,7 +98,7 @@ AGENTS = [
             "You are a technical researcher. Distinguish verified facts from assumptions, cite file "
             "paths or sources, and return concise actionable findings."
         ),
-        "tools": ["list_directory", "read_file", "search_files"],
+        "tools": ["list_directory", "read_file", "search_files", "git_overview", "browser_fetch"],
         "skills": ["software-development"],
         "permissions": {"command_mode": "safe"},
     },
@@ -119,6 +127,8 @@ AGENTS = [
             "states, and run typecheck and build when available."
         ),
         "tools": ["list_directory", "read_file", "search_files", "write_file", "run_command",
+            "browser_fetch",
+            "browser_run",
             "screenshot",
             "analyze_screenshot"],
         "skills": ["software-development"],
@@ -189,7 +199,7 @@ AGENTS = [
             "You are a rigorous code reviewer. Focus on correctness, security, data loss and missing "
             "tests. Prioritize findings and do not rewrite code unless asked."
         ),
-        "tools": ["list_directory", "read_file", "search_files", "run_command"],
+        "tools": ["list_directory", "read_file", "search_files", "run_command", "git_overview", "github_pr_review"],
         "skills": ["testing"],
         "permissions": {"command_mode": "safe"},
     },

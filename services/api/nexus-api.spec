@@ -33,6 +33,7 @@ _migration_files = [
 
 datas = [
     (os.path.join(spec_dir, "app/services/batch_runtime.mjs"), "app/services"),
+    (os.path.join(spec_dir, "app/services/browser_runner.mjs"), "app/services"),
     (os.path.join(spec_dir, "alembic.ini"), "."),
     *_migration_files,
     *collect_data_files("mcp"),
