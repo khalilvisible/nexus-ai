@@ -5,10 +5,13 @@ Base commit (0.4.0): `bd3674b` — "0.4.0 Universal Model Hub: gateway, Smart
 Router, fallback, council, benchmarks" (58 files, +5893/−146) on top of
 `dc91047` (0.4.0 Persistent Intelligence).
 
-**Verdict: NOT release-ready yet.** Real Ollama validation now passes
-(Phase 3, follow-up executed the same day), but live cloud providers,
-clean-VM install, code signing and a GitHub Actions run remain outstanding.
-Nothing below claims otherwise.
+**Verdict: acceptance criteria met; trusted-signing release still pending.**
+Real Ollama validation passes (Phase 3), FreeLLMAPI live validation passes
+(Phase 5 follow-up), and the Windows GitHub Actions pipeline executed
+successfully on a fresh `windows-latest` runner VM (Phase 6 follow-up).
+Still outstanding: a CA-issued code-signing certificate (self-signed
+pipeline proven), a true interactive clean-desktop VM test (the CI runner
+VM + stripped-PATH test are strong approximations), and live Gmail OAuth.
 
 ## Phase 1 — Protected implementation ✅
 
@@ -104,21 +107,33 @@ Verified by unit/integration tests (new in 0.4.1, `tests/test_model_hub.py`):
   claim an external provider won't charge for a failed request; ambiguous
   attempts stay labelled as possibly billed.
 
-## Phase 5 — Cloud provider live validation ❌ NO CREDENTIALS (documented)
+## Phase 5 — Cloud provider live validation ✅ DONE via FreeLLMAPI (follow-up)
 
-No production NEXUS database exists on this machine (only temp smoke/test
-DBs were found), so the credential vault holds **zero** configured provider
-keys. Live cloud tests therefore remain skipped by design; no successful
-cloud validation is claimed or simulated.
+Initially blocked (no credentials on this machine). The user then provided
+access to a local **FreeLLMAPI** unified gateway
+(`http://127.0.0.1:31415`, OpenAI-compatible `/v1` plus Anthropic-style
+`/v1/messages`). Live results through NEXUS (key supplied via environment
+only, encrypted into the backend vault for the test, never committed or
+printed):
 
-Exact missing configuration (either path works):
-- In-app: add an API key for a provider in Settings (stored encrypted in
-  the backend vault), or
-- Harness-only: `NEXUS_LIVE_OPENAI_BASE_URL` + `NEXUS_LIVE_OPENAI_API_KEY`
-  env vars for `tests/test_live_provider.py`.
+- **Auth + discovery:** `GET /v1/models` → **346 models** registered;
+  provider-reported capabilities ingested (346 tool-capable flags).
+- **Gated live test:** `NEXUS_LIVE_OPENAI_BASE_URL=http://127.0.0.1:31415/v1`
+  → `tests/test_live_provider.py` **1 passed** (discovery/chat/streaming
+  through the generic adapter).
+- **Gateway chat:** reply "pong" with real usage metadata
+  (prompt/completion/cached tokens).
+- **Real tool calling:** model emitted a correct `write_file` tool call.
+- **Smart Router auto:** routed and answered correctly.
+- **Ledger:** all attempts `succeeded`, model-attributed.
 
-Anthropic and the generic OpenAI-compatible adapters are verified against
-fake Anthropic/OpenAI HTTP servers only.
+Honest limits: FreeLLMAPI is a local aggregator fronting upstream models;
+NEXUS sees a loopback endpoint, so ledger cost is `free_local` from
+NEXUS's viewpoint — upstream billing inside the aggregator is invisible to
+NEXUS and not claimed. A `freellmapi` provider preset was added
+(`discovery.py`, key always user-supplied via Settings/vault, never
+preset). Direct Anthropic-wire validation remains fake-server only (the
+aggregator was exercised over its OpenAI-compatible surface).
 
 ## Phase 6 — Windows packaging ✅ local build; clean-VM/CI/signing pending
 
@@ -213,15 +228,31 @@ entry; version bumped to 0.4.1 (see Phase 6).
   release/0.4.0-universal-model-hub` (the workflow supports
   `workflow_dispatch`).
 
+- **GitHub Actions executed ✅ (follow-up):** repo
+  `khalilvisible/nexus-ai` created (public), `main` and
+  `release/0.4.0-universal-model-hub` pushed. First run
+  (`49387942489`) failed at PyInstaller packaging — root cause: the
+  workflow's `--no-deps` applied to the whole pip command, so
+  PyInstaller's Windows deps (`pywin32-ctypes`) were missing. Fixed in
+  `1d66654` (release) / `c4e891a` (main cherry-pick). Re-runs:
+  release branch [`49391032017`](https://github.com/khalilvisible/nexus-ai/actions/runs/49391032017)
+  **success in 7m3s**, main [`49391012879`](https://github.com/khalilvisible/nexus-ai/actions/runs/49391012879)
+  **success**. The pipeline (locked deps, pip-audit, ruff, pytest,
+  typecheck, UI tests, build, PyInstaller, backend smoke, NSIS
+  packaging, silent install + packaged-app smoke on the fresh
+  `windows-latest` VM, artifact upload) passed end to end — the runner
+  VM install/smoke is stronger clean-machine evidence than the local
+  stripped-PATH approximation, though it is still not an interactive
+  clean-desktop session.
+
 ## Remaining blockers (in order)
 
-1. Provide at least one cloud API key via Settings/env and run live cloud
-   validation (Phase 5) — the main remaining external gate.
-2. Push the branch and execute `windows-build.yml` on GitHub Actions
-   (needs `gh auth login` by the user).
-3. True clean-Windows-VM install test (stripped-PATH approximation done);
-   CA-issued code-signing certificate (self-signed pipeline done).
-4. Optional real Google OAuth client (`NEXUS_GOOGLE_CLIENT_ID/SECRET`) to
+1. CA-issued (OV/EV) code-signing certificate for a trusted release
+   (self-signed pipeline proven; CI workflow notes where to add
+   `CSC_LINK`/`CSC_KEY_PASSWORD` secrets).
+2. Interactive clean-desktop VM install test (optional hardening; CI
+   runner VM + stripped-PATH tests already pass).
+3. Optional real Google OAuth client (`NEXUS_GOOGLE_CLIENT_ID/SECRET`) to
    exercise the pending→connected transition end to end.
-5. Optional: re-run Phase 3 with a larger tool-capable model (e.g.
+4. Optional: re-run Phase 3 with a larger tool-capable model (e.g.
    qwen2.5:7b / llama3.1) for stronger live tool-calling evidence.
