@@ -1,0 +1,18 @@
+== upgrade: reinstall over existing ==
+upgrade installer exit: 0
+{
+  "ok": true,
+  "app": "NEXUS AI",
+  "version": "0.2.0",
+  "origin": "http://127.0.0.1:52539",
+  "dataDir": "C:\\Users\\adm\\AppData\\Local\\Temp\\nexus-release-validation\\installed-data",
+  "packaged": true
+}
+== uninstall ==
+uninstaller exit: 0
+install dir exists: False
+data preserved (db): True
+nexus-api processes: 0
+registry entry remains: False
+['UpgradeMarker']
+alembic: [('43fe787b9769',)]

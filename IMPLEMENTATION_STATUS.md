@@ -36,14 +36,14 @@ Last updated: 2026-12-13. Status reflects code in this repository and the test e
 | Image understanding | ⬜ Not implemented | Vision capability detected, chat upload not implemented |
 | Windows Credential Manager | ⬜ Not implemented | Fernet encryption in SQLite instead |
 | Scheduled workflows | ⬜ Not implemented | Manual execution only |
-| Bundled Python runtime | 🟡 Implemented, Windows unverified | PyInstaller onedir bundle; Linux smoke test passed; Windows artifact pending CI |
-| Bundled Node runtime (PTC batch) | 🟡 Implemented, Windows unverified | Portable Node 22 fetched at packaging time into `resources/node/`; dev resolves `NEXUS_NODE_PATH` → bundled → PATH, and batch degrades gracefully when absent |
+| Bundled Python runtime | ✅ Implemented, Windows validated locally | PyInstaller onedir bundle; Linux and Windows smoke tests passed (packaged `nexus-api.exe`, Alembic stamp, auth); GitHub Actions run still pending |
+| Bundled Node runtime (PTC batch) | ✅ Implemented, Windows validated locally | Portable Node 22 fetched at packaging time into `resources/node/`; dev resolves `NEXUS_NODE_PATH` → bundled → PATH, and batch degrades gracefully when absent; packaged `/api/system` reports bundled Node with system `PATH` stripped |
 | Multi-agent task graph | 🟡 Partial | Sub-agent delegation exists; dependency graph and worktrees pending |
 | Task timeline | 🟡 Partial | Nested run tree endpoint; dependency-aware task graph pending |
 | Memory | ✅ Implemented | CRUD, scoped listing, text search, checkpoints |
 | Project Brain | 🟡 Partial | File/memory context exists; semantic index pending |
-| Windows installer | 🟡 Implemented, unverified | NSIS config bundles the PyInstaller backend; CI now installs the artifact and launches the packaged app in smoke mode; clean-machine UI validation not executed here |
-| Backend runtime packaging | 🟡 Implemented, unverified on Windows | PyInstaller onedir bundle; Linux smoke test passed; Windows artifact pending CI |
+| Windows installer | ✅ Implemented, validated locally on Windows | NSIS `NEXUS-AI-Setup-0.2.0.exe` (SHA-256 in `docs/RELEASE_VALIDATION_0.2.0.md`): silent install, packaged GUI render, upgrade persistence, uninstall with data preservation all executed 2026-12-14; clean-VM install and code signing still pending |
+| Backend runtime packaging | ✅ Implemented, validated locally on Windows | PyInstaller onedir bundle (`nexus-api.exe`); Linux and Windows smoke tests passed; absolute Alembic `script_location` ensures migrations run packaged |
 | Diagnostics panel | ✅ Implemented | Backend health, runtime mode, model counts, data/log paths, backend log tail |
 | Performance | ✅ Optimized | Lazy routes, split vendor chunks, composite SQLite indexes, trimmable list payloads, eager loading |
 | E2E UI harness | ✅ Implemented and verified locally | 9 Playwright tests pass, including Game Studio, the screenshot toggle, and a console-error audit across all routes; Chromium libraries extracted without root; CI job added, CI run pending |
@@ -80,8 +80,8 @@ Last updated: 2026-12-13. Status reflects code in this repository and the test e
 ## Known gaps
 
 - Real Ollama calls are verified. Cloud providers remain unverified because no credentials were available; their live tests stay skipped.
-- The Electron window was not launched in this headless Linux environment; the renderer was verified by typecheck, build, and unit tests.
-- The PyInstaller backend bundle was built and smoke-tested on Linux; the Windows `nexus-api.exe` and NSIS installer still require validation on a Windows machine.
+- The Electron window was not launched in the headless Linux environment; it was launched for real in the Windows validation (packaged GUI render verified, backend exits on close, no orphan processes).
+- The PyInstaller backend bundle and NSIS installer were built and exercised on Windows on 2026-12-14 (see `docs/RELEASE_VALIDATION_0.2.0.md`): install, packaged GUI, upgrade, uninstall, and stripped-`PATH` independence passed. Still outstanding: the actual GitHub Actions run, a clean-Windows-VM install, code signing, and cloud-provider live validation (no credentials).
 - The Playwright journey passes locally with extracted Chromium system libraries. The CI workflow has not been executed because this environment has no Git remote or GitHub credentials.
 - The model-driven journey is verified through the backend API with real Ollama. A browser-driven model journey still requires a working Chromium environment.
 - Live Unity, Blender, and Godot MCP servers were not connected in this environment; only presets and the MCP tool plumbing are tested.

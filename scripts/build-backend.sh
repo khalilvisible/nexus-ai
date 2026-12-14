@@ -14,5 +14,9 @@ fi
   "pyinstaller>=6.10" \
   "pyinstaller-hooks-contrib>=2024.8"
 
+if [ ! -f "$ROOT/apps/desktop/build/icon.ico" ]; then
+  "$VENV/bin/python" "$ROOT/scripts/make-icon.py"
+fi
+
 cd "$ROOT/services/api"
 "$VENV/bin/python" -m PyInstaller --noconfirm --clean nexus-api.spec

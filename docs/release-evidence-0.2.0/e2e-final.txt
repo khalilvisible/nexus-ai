@@ -1,0 +1,338 @@
+
+> nexus-ai@0.2.0 test:e2e
+> npm run test:e2e -w @nexus/desktop
+
+
+> @nexus/desktop@0.2.0 test:e2e
+> playwright test
+
+[WebServer] 
+[WebServer] > nexus-ai@0.2.0 dev:web
+[WebServer] > concurrently -k -n API,WEB -c magenta,cyan "npm run dev -w @nexus/api" "npm run dev -w @nexus/desktop"
+[WebServer] 
+[WebServer] [API] 
+[WebServer] [API] > @nexus/api@0.2.0 dev
+[WebServer] [API] > python -m uvicorn app.main:app --host 127.0.0.1 --port 8765 --reload
+[WebServer] [API] 
+[WebServer] [WEB] 
+[WebServer] [WEB] > @nexus/desktop@0.2.0 dev
+[WebServer] [WEB] > vite --host 127.0.0.1
+[WebServer] [WEB] 
+[WebServer] [API] INFO:     Will watch for changes in these directories: ['D:\\WorksSpace Dev\\Projet en Dev\\NEXUS AI\\services\\api']
+[WebServer] [API] INFO:     Uvicorn running on http://127.0.0.1:8765 (Press CTRL+C to quit)
+[WebServer] [API] INFO:     Started reloader process [21516] using WatchFiles
+[WebServer] [WEB] 
+[WebServer] [WEB]   VITE v7.3.8  ready in 287 ms
+[WebServer] [WEB] 
+[WebServer] [WEB]   ➜  Local:   http://127.0.0.1:5199/
+
+Running 9 tests using 3 workers
+
+[WebServer] [API] INFO:     Started server process [14648]
+[WebServer] [API] INFO:     Waiting for application startup.
+[WebServer] [API] NEXUS_API_TOKEN is not set: the API is unauthenticated (development mode). It must stay bound to loopback; never expose it on a network or bind 0.0.0.0 without a token.
+[WebServer] [API] INFO  [alembic.runtime.migration] Context impl SQLiteImpl.
+[WebServer] [API] INFO  [alembic.runtime.migration] Will assume non-transactional DDL.
+[WebServer] [API] INFO:     Application startup complete.
+[WebServer] [API] INFO:     127.0.0.1:51120 - "GET /api/health HTTP/1.1" 200 OK
+[WebServer] [API] INFO:     127.0.0.1:51121 - "POST /api/projects HTTP/1.1" 201 Created
+[WebServer] [API] INFO:     127.0.0.1:51142 - "GET /api/projects HTTP/1.1" 200 OK
+[WebServer] [API] INFO:     127.0.0.1:51160 - "WebSocket /ws/events" [accepted]
+[WebServer] [API] INFO:     connection open
+[WebServer] [API] INFO:     127.0.0.1:51163 - "WebSocket /ws/events" [accepted]
+[WebServer] [API] INFO:     connection open
+[WebServer] [API] INFO:     127.0.0.1:51161 - "WebSocket /ws/events" [accepted]
+[WebServer] [API] INFO:     connection open
+[WebServer] [API] INFO:     127.0.0.1:51164 - "WebSocket /ws/events" [accepted]
+[WebServer] [API] INFO:     connection open
+[WebServer] [API] INFO:     127.0.0.1:51159 - "WebSocket /ws/events" [accepted]
+[WebServer] [API] INFO:     connection open
+[WebServer] [API] INFO:     127.0.0.1:51146 - "GET /api/projects HTTP/1.1" 200 OK
+[WebServer] [API] INFO:     127.0.0.1:51147 - "GET /api/projects HTTP/1.1" 200 OK
+[WebServer] [API] INFO:     127.0.0.1:51166 - "WebSocket /ws/events" [accepted]
+[WebServer] [API] INFO:     connection open
+[WebServer] [API] INFO:     127.0.0.1:51156 - "GET /api/settings HTTP/1.1" 200 OK
+[WebServer] [API] INFO:     127.0.0.1:51154 - "GET /api/settings HTTP/1.1" 200 OK
+[WebServer] [API] INFO:     127.0.0.1:51153 - "GET /api/settings HTTP/1.1" 200 OK
+  ok 3 [chromium] › e2e\journey.spec.ts:7:3 › NEXUS AI user journey › dashboard loads and the backend is healthy (4.9s)
+[WebServer] [API] INFO:     127.0.0.1:51155 - "GET /api/agents HTTP/1.1" 200 OK
+[WebServer] [API] INFO:     127.0.0.1:51149 - "GET /api/providers/models/registry HTTP/1.1" 200 OK
+[WebServer] [API] INFO:     127.0.0.1:51152 - "GET /api/agents HTTP/1.1" 200 OK
+[WebServer] [API] INFO:     127.0.0.1:51150 - "GET /api/providers/models/registry HTTP/1.1" 200 OK
+[WebServer] [API] INFO:     127.0.0.1:51165 - "GET /api/projects HTTP/1.1" 200 OK
+[WebServer] [API] INFO:     127.0.0.1:51171 - "GET /api/settings HTTP/1.1" 200 OK
+[WebServer] [API] INFO:     127.0.0.1:51170 - "GET /api/settings HTTP/1.1" 200 OK
+[WebServer] [API] INFO:     127.0.0.1:51169 - "GET /api/projects HTTP/1.1" 200 OK
+[WebServer] [API] INFO:     127.0.0.1:51177 - "GET /api/providers/models/registry HTTP/1.1" 200 OK
+[WebServer] [API] INFO:     127.0.0.1:51179 - "GET /api/providers/models/registry HTTP/1.1" 200 OK
+[WebServer] [API] INFO:     127.0.0.1:51176 - "GET /api/agents HTTP/1.1" 200 OK
+[WebServer] [API] INFO:     127.0.0.1:51178 - "GET /api/agents HTTP/1.1" 200 OK
+[WebServer] [API] INFO:     127.0.0.1:51199 - "GET /api/games/engines HTTP/1.1" 200 OK
+[WebServer] [API] INFO:     127.0.0.1:51200 - "GET /api/mcp/presets HTTP/1.1" 200 OK
+[WebServer] [API] INFO:     127.0.0.1:51202 - "GET /api/games/engines HTTP/1.1" 200 OK
+[WebServer] [API] INFO:     127.0.0.1:51204 - "GET /api/mcp/presets HTTP/1.1" 200 OK
+[WebServer] [API] INFO:     127.0.0.1:51210 - "WebSocket /ws/events" [accepted]
+[WebServer] [API] INFO:     connection open
+[WebServer] [API] INFO:     127.0.0.1:51209 - "GET /api/settings HTTP/1.1" 200 OK
+[WebServer] [API] INFO:     127.0.0.1:51205 - "GET /api/projects HTTP/1.1" 200 OK
+[WebServer] [API] INFO:     127.0.0.1:51212 - "WebSocket /ws/events" [accepted]
+[WebServer] [API] INFO:     connection open
+[WebServer] [API] INFO:     127.0.0.1:51207 - "GET /api/providers/models/registry HTTP/1.1" 200 OK
+[WebServer] [API] INFO:     127.0.0.1:51208 - "GET /api/agents HTTP/1.1" 200 OK
+[WebServer] [API] INFO:     127.0.0.1:51213 - "GET /api/settings HTTP/1.1" 200 OK
+[WebServer] [API] INFO:     127.0.0.1:51214 - "GET /api/projects HTTP/1.1" 200 OK
+[WebServer] [API] INFO:     127.0.0.1:51217 - "GET /api/providers/models/registry HTTP/1.1" 200 OK
+[WebServer] [API] INFO:     127.0.0.1:51218 - "GET /api/agents HTTP/1.1" 200 OK
+[WebServer] [API] INFO:     127.0.0.1:51228 - "WebSocket /ws/events" [accepted]
+[WebServer] [API] INFO:     connection open
+[WebServer] [API] INFO:     127.0.0.1:51229 - "WebSocket /ws/events" [accepted]
+[WebServer] [API] INFO:     connection open
+[WebServer] [API] INFO:     127.0.0.1:51226 - "GET /api/settings HTTP/1.1" 200 OK
+[WebServer] [API] INFO:     127.0.0.1:51222 - "GET /api/projects HTTP/1.1" 200 OK
+[WebServer] [API] INFO:     127.0.0.1:51223 - "GET /api/providers/models/registry HTTP/1.1" 200 OK
+[WebServer] [API] INFO:     127.0.0.1:51225 - "GET /api/agents HTTP/1.1" 200 OK
+[WebServer] [API] INFO:     127.0.0.1:51227 - "POST /api/games/scaffold HTTP/1.1" 200 OK
+[WebServer] [API] INFO:     127.0.0.1:51232 - "GET /api/settings HTTP/1.1" 200 OK
+[WebServer] [API] INFO:     127.0.0.1:51237 - "GET /api/projects HTTP/1.1" 200 OK
+[WebServer] [API] INFO:     127.0.0.1:51236 - "GET /api/providers/models/registry HTTP/1.1" 200 OK
+[WebServer] [API] INFO:     127.0.0.1:51235 - "GET /api/agents HTTP/1.1" 200 OK
+[WebServer] [API] INFO:     127.0.0.1:61734 - "GET /api/audit HTTP/1.1" 200 OK
+[WebServer] [API] INFO:     127.0.0.1:61732 - "GET /api/providers HTTP/1.1" 200 OK
+[WebServer] [API] INFO:     127.0.0.1:61733 - "GET /api/mcp HTTP/1.1" 200 OK
+  ok 1 [chromium] › e2e\game-studio.spec.ts:7:3 › Game Studio › lists engines and MCP presets, then scaffolds a real Godot project (7.2s)
+[WebServer] [API] INFO:     127.0.0.1:61735 - "GET /api/memory HTTP/1.1" 200 OK
+[WebServer] [API] INFO:     127.0.0.1:61738 - "GET /api/audit HTTP/1.1" 200 OK
+[WebServer] [API] INFO:     127.0.0.1:61744 - "GET /api/settings HTTP/1.1" 200 OK
+[WebServer] [API] INFO:     127.0.0.1:61658 - "WebSocket /ws/events" [accepted]
+[WebServer] [API] INFO:     connection open
+[WebServer] [API] INFO:     127.0.0.1:61739 - "GET /api/providers HTTP/1.1" 200 OK
+[WebServer] [API] INFO:     127.0.0.1:61743 - "GET /api/agents HTTP/1.1" 200 OK
+[WebServer] [API] INFO:     127.0.0.1:61742 - "GET /api/providers/models/registry HTTP/1.1" 200 OK
+[WebServer] [API] INFO:     127.0.0.1:61741 - "GET /api/projects HTTP/1.1" 200 OK
+[WebServer] [API] INFO:     127.0.0.1:61746 - "GET /api/mcp HTTP/1.1" 200 OK
+[WebServer] [API] INFO:     127.0.0.1:61663 - "GET /api/health HTTP/1.1" 200 OK
+[WebServer] [API] INFO:     127.0.0.1:61664 - "GET /api/settings HTTP/1.1" 200 OK
+[WebServer] [API] INFO:     127.0.0.1:61661 - "GET /api/memory HTTP/1.1" 200 OK
+[WebServer] [API] INFO:     127.0.0.1:53490 - "GET /api/providers/models/registry HTTP/1.1" 200 OK
+[WebServer] [API] INFO:     127.0.0.1:53489 - "GET /api/projects HTTP/1.1" 200 OK
+[WebServer] [API] INFO:     127.0.0.1:53491 - "GET /api/agents HTTP/1.1" 200 OK
+  ok 4 [chromium] › e2e\journey.spec.ts:16:3 › NEXUS AI user journey › diagnostics panel explains the runtime (2.8s)
+[WebServer] [API] INFO:     127.0.0.1:52367 - "WebSocket /ws/events" [accepted]
+[WebServer] [API] INFO:     connection open
+[WebServer] [API] INFO:     127.0.0.1:52363 - "GET /api/projects HTTP/1.1" 200 OK
+[WebServer] [API] INFO:     127.0.0.1:52366 - "GET /api/settings HTTP/1.1" 200 OK
+[WebServer] [API] INFO:     127.0.0.1:52365 - "GET /api/agents HTTP/1.1" 200 OK
+[WebServer] [API] INFO:     127.0.0.1:52364 - "GET /api/providers/models/registry HTTP/1.1" 200 OK
+[WebServer] [API] INFO:     127.0.0.1:52371 - "WebSocket /ws/events" [accepted]
+[WebServer] [API] INFO:     connection open
+[WebServer] [API] INFO:     127.0.0.1:52372 - "GET /api/settings HTTP/1.1" 200 OK
+[WebServer] [API] INFO:     127.0.0.1:52370 - "GET /api/projects HTTP/1.1" 200 OK
+[WebServer] [API] INFO:     127.0.0.1:52378 - "WebSocket /ws/events" [accepted]
+[WebServer] [API] INFO:     connection open
+[WebServer] [API] INFO:     127.0.0.1:52375 - "GET /api/agents HTTP/1.1" 200 OK
+[WebServer] [API] INFO:     127.0.0.1:52376 - "GET /api/providers/models/registry HTTP/1.1" 200 OK
+[WebServer] [API] INFO:     127.0.0.1:52383 - "GET /api/settings HTTP/1.1" 200 OK
+[WebServer] [API] INFO:     127.0.0.1:52380 - "GET /api/projects HTTP/1.1" 200 OK
+[WebServer] [API] INFO:     127.0.0.1:52381 - "GET /api/providers/models/registry HTTP/1.1" 200 OK
+[WebServer] [API] INFO:     127.0.0.1:52384 - "GET /api/projects HTTP/1.1" 200 OK
+[WebServer] [API] INFO:     127.0.0.1:52385 - "GET /api/providers/models/registry HTTP/1.1" 200 OK
+[WebServer] [API] INFO:     127.0.0.1:52382 - "GET /api/agents HTTP/1.1" 200 OK
+[WebServer] [API] INFO:     127.0.0.1:52387 - "WebSocket /ws/events" [accepted]
+[WebServer] [API] INFO:     connection open
+[WebServer] [API] INFO:     127.0.0.1:52389 - "GET /api/agents HTTP/1.1" 200 OK
+[WebServer] [API] INFO:     127.0.0.1:52393 - "GET /api/settings HTTP/1.1" 200 OK
+[WebServer] [API] INFO:     127.0.0.1:52397 - "GET /api/projects/38c9efc7c8eb44338396c9b5986c9c15/files HTTP/1.1" 200 OK
+[WebServer] [API] INFO:     127.0.0.1:52398 - "GET /api/projects/38c9efc7c8eb44338396c9b5986c9c15/git HTTP/1.1" 200 OK
+[WebServer] [API] INFO:     127.0.0.1:52399 - "GET /api/projects/38c9efc7c8eb44338396c9b5986c9c15/files HTTP/1.1" 200 OK
+[WebServer] [API] INFO:     127.0.0.1:52401 - "GET /api/projects/38c9efc7c8eb44338396c9b5986c9c15/git HTTP/1.1" 200 OK
+[WebServer] [API] INFO:     127.0.0.1:52402 - "GET /api/providers HTTP/1.1" 200 OK
+[WebServer] [API] INFO:     127.0.0.1:52407 - "GET /api/audit HTTP/1.1" 200 OK
+[WebServer] [API] INFO:     127.0.0.1:52404 - "GET /api/mcp HTTP/1.1" 200 OK
+[WebServer] [API] INFO:     127.0.0.1:52410 - "GET /api/mcp HTTP/1.1" 200 OK
+[WebServer] [API] INFO:     127.0.0.1:52408 - "GET /api/memory HTTP/1.1" 200 OK
+[WebServer] [API] INFO:     127.0.0.1:52409 - "GET /api/providers HTTP/1.1" 200 OK
+[WebServer] [API] INFO:     127.0.0.1:52412 - "GET /api/audit HTTP/1.1" 200 OK
+[WebServer] [API] INFO:     127.0.0.1:52414 - "GET /api/memory HTTP/1.1" 200 OK
+[WebServer] [API] INFO:     127.0.0.1:51740 - "WebSocket /ws/events" [accepted]
+[WebServer] [API] INFO:     connection open
+[WebServer] [API] INFO:     127.0.0.1:51737 - "GET /api/projects HTTP/1.1" 200 OK
+[WebServer] [API] INFO:     127.0.0.1:51741 - "GET /api/settings HTTP/1.1" 200 OK
+[WebServer] [API] INFO:     127.0.0.1:51739 - "GET /api/agents HTTP/1.1" 200 OK
+[WebServer] [API] INFO:     127.0.0.1:51738 - "GET /api/providers/models/registry HTTP/1.1" 200 OK
+[WebServer] [API] INFO:     127.0.0.1:51749 - "WebSocket /ws/events" [accepted]
+[WebServer] [API] INFO:     connection open
+[WebServer] [API] INFO:     127.0.0.1:51750 - "GET /api/settings HTTP/1.1" 200 OK
+[WebServer] [API] INFO:     127.0.0.1:51748 - "GET /api/projects HTTP/1.1" 200 OK
+[WebServer] [API] INFO:     127.0.0.1:51751 - "GET /api/providers/models/registry HTTP/1.1" 200 OK
+[WebServer] [API] INFO:     127.0.0.1:51752 - "GET /api/agents HTTP/1.1" 200 OK
+[WebServer] [API] INFO:     127.0.0.1:51758 - "GET /api/providers/models/registry HTTP/1.1" 200 OK
+[WebServer] [API] INFO:     127.0.0.1:51760 - "GET /api/providers HTTP/1.1" 200 OK
+  ok 5 [chromium] › e2e\journey.spec.ts:24:3 › NEXUS AI user journey › provider discovery errors are visible to the user (1.7s)
+[WebServer] [API] INFO:     127.0.0.1:50593 - "GET /api/agents/runs?limit=50&include_events=false HTTP/1.1" 200 OK
+[WebServer] [API] INFO:     127.0.0.1:50594 - "GET /api/agents/approvals HTTP/1.1" 200 OK
+[WebServer] [API] INFO:     127.0.0.1:50596 - "GET /api/agents/approvals HTTP/1.1" 200 OK
+[WebServer] [API] INFO:     127.0.0.1:50595 - "GET /api/agents/runs?limit=50&include_events=false HTTP/1.1" 200 OK
+[WebServer] [API] INFO:     127.0.0.1:50598 - "POST /api/projects HTTP/1.1" 201 Created
+[WebServer] [API] INFO:     127.0.0.1:50611 - "WebSocket /ws/events" [accepted]
+[WebServer] [API] INFO:     connection open
+[WebServer] [API] INFO:     127.0.0.1:50606 - "GET /api/projects HTTP/1.1" 200 OK
+[WebServer] [API] INFO:     127.0.0.1:50612 - "GET /api/settings HTTP/1.1" 200 OK
+[WebServer] [API] INFO:     127.0.0.1:50610 - "GET /api/agents HTTP/1.1" 200 OK
+[WebServer] [API] INFO:     127.0.0.1:50609 - "GET /api/providers/models/registry HTTP/1.1" 200 OK
+[WebServer] [API] INFO:     127.0.0.1:50615 - "WebSocket /ws/events" [accepted]
+[WebServer] [API] INFO:     connection open
+[WebServer] [API] INFO:     127.0.0.1:50613 - "GET /api/projects HTTP/1.1" 200 OK
+[WebServer] [API] INFO:     127.0.0.1:50617 - "GET /api/settings HTTP/1.1" 200 OK
+[WebServer] [API] INFO:     127.0.0.1:50619 - "GET /api/agents HTTP/1.1" 200 OK
+[WebServer] [API] INFO:     127.0.0.1:50620 - "GET /api/providers/models/registry HTTP/1.1" 200 OK
+  ok 6 [chromium] › e2e\journey.spec.ts:51:3 › NEXUS AI user journey › a project created through the API appears in the workspace (418ms)
+[WebServer] [API] INFO:     127.0.0.1:50633 - "WebSocket /ws/events" [accepted]
+[WebServer] [API] INFO:     connection open
+[WebServer] [API] INFO:     127.0.0.1:50628 - "GET /api/projects HTTP/1.1" 200 OK
+[WebServer] [API] INFO:     127.0.0.1:50632 - "GET /api/settings HTTP/1.1" 200 OK
+[WebServer] [API] INFO:     127.0.0.1:50630 - "GET /api/providers/models/registry HTTP/1.1" 200 OK
+[WebServer] [API] INFO:     127.0.0.1:50631 - "GET /api/agents HTTP/1.1" 200 OK
+[WebServer] [API] INFO:     127.0.0.1:50637 - "WebSocket /ws/events" [accepted]
+[WebServer] [API] INFO:     connection open
+[WebServer] [API] INFO:     127.0.0.1:50641 - "GET /api/settings HTTP/1.1" 200 OK
+[WebServer] [API] INFO:     127.0.0.1:50640 - "GET /api/projects HTTP/1.1" 200 OK
+[WebServer] [API] INFO:     127.0.0.1:50642 - "GET /api/providers/models/registry HTTP/1.1" 200 OK
+[WebServer] [API] INFO:     127.0.0.1:50643 - "GET /api/agents HTTP/1.1" 200 OK
+[WebServer] [API] INFO:     127.0.0.1:50654 - "GET /api/workflows HTTP/1.1" 200 OK
+[WebServer] [API] INFO:     127.0.0.1:50655 - "GET /api/workflows/templates HTTP/1.1" 200 OK
+[WebServer] [API] INFO:     127.0.0.1:50656 - "GET /api/workflows/runs HTTP/1.1" 200 OK
+[WebServer] [API] INFO:     127.0.0.1:50660 - "GET /api/workflows/templates HTTP/1.1" 200 OK
+[WebServer] [API] INFO:     127.0.0.1:50659 - "GET /api/workflows HTTP/1.1" 200 OK
+[WebServer] [API] INFO:     127.0.0.1:50662 - "GET /api/workflows/runs HTTP/1.1" 200 OK
+[WebServer] [API] INFO:     127.0.0.1:50667 - "WebSocket /ws/events" [accepted]
+[WebServer] [API] INFO:     connection open
+[WebServer] [API] INFO:     127.0.0.1:50663 - "GET /api/projects HTTP/1.1" 200 OK
+[WebServer] [API] INFO:     127.0.0.1:50668 - "GET /api/settings HTTP/1.1" 200 OK
+[WebServer] [API] INFO:     127.0.0.1:50665 - "GET /api/providers/models/registry HTTP/1.1" 200 OK
+[WebServer] [API] INFO:     127.0.0.1:50666 - "GET /api/agents HTTP/1.1" 200 OK
+[WebServer] [API] INFO:     127.0.0.1:50671 - "WebSocket /ws/events" [accepted]
+[WebServer] [API] INFO:     connection open
+[WebServer] [API] INFO:     127.0.0.1:50669 - "GET /api/projects HTTP/1.1" 200 OK
+[WebServer] [API] INFO:     127.0.0.1:50673 - "GET /api/settings HTTP/1.1" 200 OK
+[WebServer] [API] INFO:     127.0.0.1:50675 - "GET /api/providers/models/registry HTTP/1.1" 200 OK
+[WebServer] [API] INFO:     127.0.0.1:50676 - "GET /api/agents HTTP/1.1" 200 OK
+[WebServer] [API] INFO:     127.0.0.1:50691 - "WebSocket /ws/events" [accepted]
+[WebServer] [API] INFO:     connection open
+[WebServer] [API] INFO:     127.0.0.1:50686 - "GET /api/projects HTTP/1.1" 200 OK
+[WebServer] [API] INFO:     127.0.0.1:50690 - "GET /api/settings HTTP/1.1" 200 OK
+[WebServer] [API] INFO:     127.0.0.1:50688 - "GET /api/providers/models/registry HTTP/1.1" 200 OK
+[WebServer] [API] INFO:     127.0.0.1:50689 - "GET /api/agents HTTP/1.1" 200 OK
+[WebServer] [API] INFO:     127.0.0.1:50698 - "WebSocket /ws/events" [accepted]
+[WebServer] [API] INFO:     connection open
+[WebServer] [API] INFO:     127.0.0.1:50697 - "GET /api/settings HTTP/1.1" 200 OK
+[WebServer] [API] INFO:     127.0.0.1:50699 - "GET /api/commands HTTP/1.1" 200 OK
+[WebServer] [API] INFO:     127.0.0.1:50696 - "GET /api/projects HTTP/1.1" 200 OK
+[WebServer] [API] INFO:     127.0.0.1:50695 - "GET /api/sessions?include_messages=false&project_id=30fc711a4b404921a1063494d7d834f7 HTTP/1.1" 200 OK
+[WebServer] [API] INFO:     127.0.0.1:50702 - "GET /api/agents HTTP/1.1" 200 OK
+[WebServer] [API] INFO:     127.0.0.1:50703 - "GET /api/providers/models/registry HTTP/1.1" 200 OK
+[WebServer] [API] INFO:     127.0.0.1:50705 - "GET /api/commands HTTP/1.1" 200 OK
+[WebServer] [API] INFO:     127.0.0.1:50706 - "GET /api/sessions?include_messages=false&project_id=30fc711a4b404921a1063494d7d834f7 HTTP/1.1" 200 OK
+  ok 7 [chromium] › e2e\journey.spec.ts:62:3 › NEXUS AI user journey › chat workspace renders without a model and shows an honest empty state (1.2s)
+[WebServer] [API] INFO:     127.0.0.1:50710 - "GET /api/skills?project_id=30fc711a4b404921a1063494d7d834f7 HTTP/1.1" 200 OK
+[WebServer] [API] INFO:     127.0.0.1:50715 - "GET /api/skills?project_id=30fc711a4b404921a1063494d7d834f7 HTTP/1.1" 200 OK
+[WebServer] [API] INFO:     127.0.0.1:50723 - "WebSocket /ws/events" [accepted]
+[WebServer] [API] INFO:     connection open
+[WebServer] [API] INFO:     127.0.0.1:50722 - "GET /api/settings HTTP/1.1" 200 OK
+[WebServer] [API] INFO:     127.0.0.1:50718 - "GET /api/projects HTTP/1.1" 200 OK
+[WebServer] [API] INFO:     127.0.0.1:50720 - "GET /api/providers/models/registry HTTP/1.1" 200 OK
+[WebServer] [API] INFO:     127.0.0.1:50721 - "GET /api/agents HTTP/1.1" 200 OK
+[WebServer] [API] INFO:     127.0.0.1:50726 - "GET /api/settings HTTP/1.1" 200 OK
+[WebServer] [API] INFO:     127.0.0.1:50730 - "WebSocket /ws/events" [accepted]
+[WebServer] [API] INFO:     connection open
+[WebServer] [API] INFO:     127.0.0.1:50728 - "GET /api/providers/models/registry HTTP/1.1" 200 OK
+[WebServer] [API] INFO:     127.0.0.1:50731 - "GET /api/projects HTTP/1.1" 200 OK
+[WebServer] [API] INFO:     127.0.0.1:50729 - "GET /api/agents HTTP/1.1" 200 OK
+[WebServer] [API] INFO:     127.0.0.1:50743 - "WebSocket /ws/events" [accepted]
+[WebServer] [API] INFO:     connection open
+[WebServer] [API] INFO:     127.0.0.1:50740 - "GET /api/projects HTTP/1.1" 200 OK
+[WebServer] [API] INFO:     127.0.0.1:50744 - "GET /api/settings HTTP/1.1" 200 OK
+[WebServer] [API] INFO:     127.0.0.1:50741 - "GET /api/providers/models/registry HTTP/1.1" 200 OK
+[WebServer] [API] INFO:     127.0.0.1:50742 - "GET /api/agents HTTP/1.1" 200 OK
+[WebServer] [API] INFO:     127.0.0.1:50749 - "WebSocket /ws/events" [accepted]
+[WebServer] [API] INFO:     connection open
+[WebServer] [API] INFO:     127.0.0.1:50750 - "GET /api/settings HTTP/1.1" 200 OK
+[WebServer] [API] INFO:     127.0.0.1:50748 - "GET /api/projects HTTP/1.1" 200 OK
+[WebServer] [API] INFO:     127.0.0.1:50754 - "GET /api/agents HTTP/1.1" 200 OK
+[WebServer] [API] INFO:     127.0.0.1:50752 - "GET /api/providers/models/registry HTTP/1.1" 200 OK
+[WebServer] [API] INFO:     127.0.0.1:50762 - "GET /api/audit HTTP/1.1" 200 OK
+[WebServer] [API] INFO:     127.0.0.1:50760 - "GET /api/providers HTTP/1.1" 200 OK
+[WebServer] [API] INFO:     127.0.0.1:50761 - "GET /api/mcp HTTP/1.1" 200 OK
+[WebServer] [API] INFO:     127.0.0.1:50763 - "GET /api/memory HTTP/1.1" 200 OK
+[WebServer] [API] INFO:     127.0.0.1:50768 - "GET /api/audit HTTP/1.1" 200 OK
+[WebServer] [API] INFO:     127.0.0.1:50769 - "GET /api/mcp HTTP/1.1" 200 OK
+[WebServer] [API] INFO:     127.0.0.1:50770 - "GET /api/providers HTTP/1.1" 200 OK
+[WebServer] [API] INFO:     127.0.0.1:50771 - "GET /api/memory HTTP/1.1" 200 OK
+[WebServer] [API] INFO:     127.0.0.1:50773 - "WebSocket /ws/terminal?project_id=30fc711a4b404921a1063494d7d834f7" [accepted]
+[WebServer] [API] INFO:     connection open
+[WebServer] [API] INFO:     127.0.0.1:50775 - "WebSocket /ws/terminal?project_id=30fc711a4b404921a1063494d7d834f7" [accepted]
+[WebServer] [API] INFO:     connection open
+  ok 8 [chromium] › e2e\journey.spec.ts:68:3 › NEXUS AI user journey › screenshot verification permission can be enabled (1.4s)
+[WebServer] [API] INFO:     127.0.0.1:50782 - "WebSocket /ws/events" [accepted]
+[WebServer] [API] INFO:     connection open
+[WebServer] [API] INFO:     127.0.0.1:50777 - "GET /api/projects HTTP/1.1" 200 OK
+[WebServer] [API] INFO:     127.0.0.1:50781 - "GET /api/settings HTTP/1.1" 200 OK
+[WebServer] [API] INFO:     127.0.0.1:50779 - "GET /api/providers/models/registry HTTP/1.1" 200 OK
+[WebServer] [API] INFO:     127.0.0.1:50780 - "GET /api/agents HTTP/1.1" 200 OK
+[WebServer] [API] INFO:     127.0.0.1:50789 - "WebSocket /ws/events" [accepted]
+[WebServer] [API] INFO:     connection open
+[WebServer] [API] INFO:     127.0.0.1:50790 - "GET /api/settings HTTP/1.1" 200 OK
+[WebServer] [API] INFO:     127.0.0.1:50788 - "GET /api/projects HTTP/1.1" 200 OK
+[WebServer] [API] INFO:     127.0.0.1:50792 - "GET /api/agents HTTP/1.1" 200 OK
+[WebServer] [API] INFO:     127.0.0.1:50791 - "GET /api/providers/models/registry HTTP/1.1" 200 OK
+[WebServer] [API] INFO:     127.0.0.1:50808 - "WebSocket /ws/events" [accepted]
+[WebServer] [API] INFO:     connection open
+[WebServer] [API] INFO:     127.0.0.1:50807 - "GET /api/settings HTTP/1.1" 200 OK
+[WebServer] [API] INFO:     127.0.0.1:50803 - "GET /api/projects HTTP/1.1" 200 OK
+[WebServer] [API] INFO:     127.0.0.1:50805 - "GET /api/providers/models/registry HTTP/1.1" 200 OK
+[WebServer] [API] INFO:     127.0.0.1:50809 - "GET /api/settings HTTP/1.1" 200 OK
+[WebServer] [API] INFO:     127.0.0.1:50806 - "GET /api/agents HTTP/1.1" 200 OK
+[WebServer] [API] INFO:     127.0.0.1:50816 - "WebSocket /ws/events" [accepted]
+[WebServer] [API] INFO:     connection open
+[WebServer] [API] INFO:     127.0.0.1:50810 - "GET /api/projects HTTP/1.1" 200 OK
+[WebServer] [API] INFO:     127.0.0.1:50811 - "GET /api/providers HTTP/1.1" 200 OK
+[WebServer] [API] INFO:     127.0.0.1:50817 - "GET /api/audit HTTP/1.1" 200 OK
+[WebServer] [API] INFO:     127.0.0.1:50813 - "GET /api/mcp HTTP/1.1" 200 OK
+[WebServer] [API] INFO:     127.0.0.1:50819 - "GET /api/memory HTTP/1.1" 200 OK
+[WebServer] [API] INFO:     127.0.0.1:50818 - "GET /api/providers/models/registry HTTP/1.1" 200 OK
+[WebServer] [API] INFO:     127.0.0.1:50821 - "GET /api/agents HTTP/1.1" 200 OK
+[WebServer] [API] INFO:     127.0.0.1:50827 - "GET /api/audit HTTP/1.1" 200 OK
+[WebServer] [API] INFO:     127.0.0.1:50829 - "GET /api/memory HTTP/1.1" 200 OK
+[WebServer] [API] INFO:     127.0.0.1:50826 - "GET /api/providers HTTP/1.1" 200 OK
+[WebServer] [API] INFO:     127.0.0.1:50828 - "GET /api/mcp HTTP/1.1" 200 OK
+[WebServer] [API] INFO:     127.0.0.1:50839 - "WebSocket /ws/events" [accepted]
+[WebServer] [API] INFO:     connection open
+[WebServer] [API] INFO:     127.0.0.1:50835 - "GET /api/projects HTTP/1.1" 200 OK
+[WebServer] [API] INFO:     127.0.0.1:50840 - "GET /api/settings HTTP/1.1" 200 OK
+[WebServer] [API] INFO:     127.0.0.1:50837 - "GET /api/providers/models/registry HTTP/1.1" 200 OK
+[WebServer] [API] INFO:     127.0.0.1:50838 - "GET /api/agents HTTP/1.1" 200 OK
+[WebServer] [API] INFO:     127.0.0.1:50844 - "WebSocket /ws/events" [accepted]
+[WebServer] [API] INFO:     connection open
+[WebServer] [API] INFO:     127.0.0.1:50843 - "GET /api/projects HTTP/1.1" 200 OK
+[WebServer] [API] INFO:     127.0.0.1:50846 - "GET /api/settings HTTP/1.1" 200 OK
+[WebServer] [API] INFO:     127.0.0.1:50850 - "GET /api/agents HTTP/1.1" 200 OK
+[WebServer] [API] INFO:     127.0.0.1:50849 - "GET /api/providers/models/registry HTTP/1.1" 200 OK
+  ok 9 [chromium] › e2e\journey.spec.ts:77:3 › NEXUS AI user journey › workflow and skills pages render (719ms)
+[WebServer] [API] INFO:     127.0.0.1:50861 - "WebSocket /ws/events" [accepted]
+[WebServer] [API] INFO:     connection open
+[WebServer] [API] INFO:     127.0.0.1:50860 - "GET /api/settings HTTP/1.1" 200 OK
+[WebServer] [API] INFO:     127.0.0.1:50857 - "GET /api/projects HTTP/1.1" 200 OK
+[WebServer] [API] INFO:     127.0.0.1:50858 - "GET /api/providers/models/registry HTTP/1.1" 200 OK
+[WebServer] [API] INFO:     127.0.0.1:50859 - "GET /api/agents HTTP/1.1" 200 OK
+[WebServer] [API] INFO:     127.0.0.1:50867 - "WebSocket /ws/events" [accepted]
+[WebServer] [API] INFO:     connection open
+[WebServer] [API] INFO:     127.0.0.1:50866 - "GET /api/settings HTTP/1.1" 200 OK
+[WebServer] [API] INFO:     127.0.0.1:50865 - "GET /api/projects HTTP/1.1" 200 OK
+[WebServer] [API] INFO:     127.0.0.1:50870 - "GET /api/providers/models/registry HTTP/1.1" 200 OK
+[WebServer] [API] INFO:     127.0.0.1:50871 - "GET /api/agents HTTP/1.1" 200 OK
+[WebServer] [API] INFO:     127.0.0.1:50875 - "GET /api/games/engines HTTP/1.1" 200 OK
+[WebServer] [API] INFO:     127.0.0.1:50876 - "GET /api/mcp/presets HTTP/1.1" 200 OK
+[WebServer] [API] INFO:     127.0.0.1:50878 - "GET /api/games/engines HTTP/1.1" 200 OK
+[WebServer] [API] INFO:     127.0.0.1:50879 - "GET /api/mcp/presets HTTP/1.1" 200 OK
+  ok 2 [chromium] › e2e\console-audit.spec.ts:5:1 › no uncaught page errors across routes (14.0s)
+
+  9 passed (17.6s)

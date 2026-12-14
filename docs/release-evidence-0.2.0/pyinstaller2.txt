@@ -1,0 +1,136 @@
+140 INFO: PyInstaller: 6.22.3, contrib hooks: 2026.11
+140 INFO: Python: 3.11.18
+150 INFO: Platform: Windows-10-10.0.26200-SP0
+150 INFO: Python environment: C:\Users\adm\AppData\Local\Temp\nexus-release-validation\venv311
+152 INFO: Removing temporary files and cleaning cache in C:\Users\adm\AppData\Local\pyinstaller
+1471 INFO: Module search paths (PYTHONPATH):
+['D:\\WorksSpace Dev\\Projet en Dev\\NEXUS AI\\services\\api',
+ 'C:\\Users\\adm\\AppData\\Roaming\\uv\\python\\cpython-3.11-windows-x86_64-none\\python311.zip',
+ 'C:\\Users\\adm\\AppData\\Roaming\\uv\\python\\cpython-3.11-windows-x86_64-none\\DLLs',
+ 'C:\\Users\\adm\\AppData\\Roaming\\uv\\python\\cpython-3.11-windows-x86_64-none\\Lib',
+ 'C:\\Users\\adm\\AppData\\Roaming\\uv\\python\\cpython-3.11-windows-x86_64-none',
+ 'C:\\Users\\adm\\AppData\\Local\\Temp\\nexus-release-validation\\venv311',
+ 'C:\\Users\\adm\\AppData\\Local\\Temp\\nexus-release-validation\\venv311\\Lib\\site-packages',
+ 'C:\\Users\\adm\\AppData\\Local\\Temp\\nexus-release-validation\\venv311\\Lib\\site-packages\\win32',
+ 'C:\\Users\\adm\\AppData\\Local\\Temp\\nexus-release-validation\\venv311\\Lib\\site-packages\\win32\\lib',
+ 'C:\\Users\\adm\\AppData\\Local\\Temp\\nexus-release-validation\\venv311\\Lib\\site-packages\\pythonwin',
+ 'D:\\WorksSpace Dev\\Projet en Dev\\NEXUS AI\\services\\api']
+1742 INFO: Appending 'datas' from .spec
+1743 INFO: checking Analysis
+1743 INFO: Building Analysis because Analysis-00.toc is non existent
+1743 INFO: Looking for Python shared library...
+1743 INFO: Using Python shared library: C:\Users\adm\AppData\Roaming\uv\python\cpython-3.11-windows-x86_64-none\python311.dll
+1743 INFO: Running Analysis Analysis-00.toc
+1743 INFO: Target bytecode optimization level: 0
+1743 INFO: Initializing module dependency graph...
+1745 INFO: Initializing module graph hook caches...
+1755 INFO: Analyzing modules for base_library.zip ...
+2615 INFO: Processing standard module hook 'hook-heapq.py' from 'C:\\Users\\adm\\AppData\\Local\\Temp\\nexus-release-validation\\venv311\\Lib\\site-packages\\PyInstaller\\hooks'
+2789 INFO: Processing standard module hook 'hook-encodings.py' from 'C:\\Users\\adm\\AppData\\Local\\Temp\\nexus-release-validation\\venv311\\Lib\\site-packages\\PyInstaller\\hooks'
+3300 INFO: Processing standard module hook 'hook-math.py' from 'C:\\Users\\adm\\AppData\\Local\\Temp\\nexus-release-validation\\venv311\\Lib\\site-packages\\PyInstaller\\hooks'
+3775 INFO: Processing standard module hook 'hook-pickle.py' from 'C:\\Users\\adm\\AppData\\Local\\Temp\\nexus-release-validation\\venv311\\Lib\\site-packages\\PyInstaller\\hooks'
+4567 INFO: Caching module dependency graph...
+4582 INFO: Analyzing D:\WorksSpace Dev\Projet en Dev\NEXUS AI\services\api\backend_entry.py
+4632 INFO: Processing standard module hook 'hook-psutil.py' from 'C:\\Users\\adm\\AppData\\Local\\Temp\\nexus-release-validation\\venv311\\Lib\\site-packages\\_pyinstaller_hooks_contrib\\stdhooks'
+4657 INFO: Processing standard module hook 'hook-_ctypes.py' from 'C:\\Users\\adm\\AppData\\Local\\Temp\\nexus-release-validation\\venv311\\Lib\\site-packages\\PyInstaller\\hooks'
+4665 INFO: Processing standard module hook 'hook-uvicorn.py' from 'C:\\Users\\adm\\AppData\\Local\\Temp\\nexus-release-validation\\venv311\\Lib\\site-packages\\_pyinstaller_hooks_contrib\\stdhooks'
+5152 INFO: Processing standard module hook 'hook-multiprocessing.util.py' from 'C:\\Users\\adm\\AppData\\Local\\Temp\\nexus-release-validation\\venv311\\Lib\\site-packages\\PyInstaller\\hooks'
+5248 INFO: Processing standard module hook 'hook-xml.py' from 'C:\\Users\\adm\\AppData\\Local\\Temp\\nexus-release-validation\\venv311\\Lib\\site-packages\\PyInstaller\\hooks'
+6036 INFO: Processing standard module hook 'hook-platform.py' from 'C:\\Users\\adm\\AppData\\Local\\Temp\\nexus-release-validation\\venv311\\Lib\\site-packages\\PyInstaller\\hooks'
+6147 INFO: Processing pre-safe-import-module hook 'hook-typing_extensions.py' from 'C:\\Users\\adm\\AppData\\Local\\Temp\\nexus-release-validation\\venv311\\Lib\\site-packages\\PyInstaller\\hooks\\pre_safe_import_module'
+6163 INFO: SetuptoolsInfo: initializing cached setuptools info...
+6759 INFO: Processing standard module hook 'hook-difflib.py' from 'C:\\Users\\adm\\AppData\\Local\\Temp\\nexus-release-validation\\venv311\\Lib\\site-packages\\PyInstaller\\hooks'
+6830 INFO: Processing standard module hook 'hook-webbrowser.py' from 'C:\\Users\\adm\\AppData\\Local\\Temp\\nexus-release-validation\\venv311\\Lib\\site-packages\\PyInstaller\\hooks'
+6944 INFO: Processing standard module hook 'hook-websockets.py' from 'C:\\Users\\adm\\AppData\\Local\\Temp\\nexus-release-validation\\venv311\\Lib\\site-packages\\_pyinstaller_hooks_contrib\\stdhooks'
+7563 INFO: Processing standard module hook 'hook-anyio.py' from 'C:\\Users\\adm\\AppData\\Local\\Temp\\nexus-release-validation\\venv311\\Lib\\site-packages\\_pyinstaller_hooks_contrib\\stdhooks'
+8300 INFO: Processing standard module hook 'hook-pydantic.py' from 'C:\\Users\\adm\\AppData\\Local\\Temp\\nexus-release-validation\\venv311\\Lib\\site-packages\\_pyinstaller_hooks_contrib\\stdhooks'
+8871 INFO: Processing standard module hook 'hook-zoneinfo.py' from 'C:\\Users\\adm\\AppData\\Local\\Temp\\nexus-release-validation\\venv311\\Lib\\site-packages\\_pyinstaller_hooks_contrib\\stdhooks'
+8887 INFO: Processing standard module hook 'hook-sysconfig.py' from 'C:\\Users\\adm\\AppData\\Local\\Temp\\nexus-release-validation\\venv311\\Lib\\site-packages\\PyInstaller\\hooks'
+9012 INFO: Processing standard module hook 'hook-rich.py' from 'C:\\Users\\adm\\AppData\\Local\\Temp\\nexus-release-validation\\venv311\\Lib\\site-packages\\_pyinstaller_hooks_contrib\\stdhooks'
+9515 INFO: Processing standard module hook 'hook-pygments.py' from 'C:\\Users\\adm\\AppData\\Local\\Temp\\nexus-release-validation\\venv311\\Lib\\site-packages\\PyInstaller\\hooks'
+11983 INFO: Processing standard module hook 'hook-opentelemetry.py' from 'C:\\Users\\adm\\AppData\\Local\\Temp\\nexus-release-validation\\venv311\\Lib\\site-packages\\_pyinstaller_hooks_contrib\\stdhooks'
+12348 INFO: Processing standard module hook 'hook-sqlalchemy.py' from 'C:\\Users\\adm\\AppData\\Local\\Temp\\nexus-release-validation\\venv311\\Lib\\site-packages\\PyInstaller\\hooks'
+15050 INFO: Processing pre-safe-import-module hook 'hook-tomli.py' from 'C:\\Users\\adm\\AppData\\Local\\Temp\\nexus-release-validation\\venv311\\Lib\\site-packages\\PyInstaller\\hooks\\pre_safe_import_module'
+15294 INFO: Processing standard module hook 'hook-mako.codegen.py' from 'C:\\Users\\adm\\AppData\\Local\\Temp\\nexus-release-validation\\venv311\\Lib\\site-packages\\_pyinstaller_hooks_contrib\\stdhooks'
+16680 INFO: Processing standard module hook 'hook-certifi.py' from 'C:\\Users\\adm\\AppData\\Local\\Temp\\nexus-release-validation\\venv311\\Lib\\site-packages\\_pyinstaller_hooks_contrib\\stdhooks'
+16964 INFO: Processing standard module hook 'hook-cryptography.py' from 'C:\\Users\\adm\\AppData\\Local\\Temp\\nexus-release-validation\\venv311\\Lib\\site-packages\\_pyinstaller_hooks_contrib\\stdhooks'
+18405 INFO: hook-cryptography: cryptography does not seem to be using dynamically linked OpenSSL.
+18566 INFO: Processing standard module hook 'hook-jsonschema.py' from 'C:\\Users\\adm\\AppData\\Local\\Temp\\nexus-release-validation\\venv311\\Lib\\site-packages\\_pyinstaller_hooks_contrib\\stdhooks'
+18664 INFO: Processing standard module hook 'hook-jsonschema_specifications.py' from 'C:\\Users\\adm\\AppData\\Local\\Temp\\nexus-release-validation\\venv311\\Lib\\site-packages\\_pyinstaller_hooks_contrib\\stdhooks'
+18680 INFO: Processing pre-safe-import-module hook 'hook-importlib_resources.py' from 'C:\\Users\\adm\\AppData\\Local\\Temp\\nexus-release-validation\\venv311\\Lib\\site-packages\\PyInstaller\\hooks\\pre_safe_import_module'
+18711 INFO: Processing standard module hook 'hook-urllib3.py' from 'C:\\Users\\adm\\AppData\\Local\\Temp\\nexus-release-validation\\venv311\\Lib\\site-packages\\_pyinstaller_hooks_contrib\\stdhooks'
+18791 INFO: Processing pre-safe-import-module hook 'hook-backports.py' from 'C:\\Users\\adm\\AppData\\Local\\Temp\\nexus-release-validation\\venv311\\Lib\\site-packages\\PyInstaller\\hooks\\pre_safe_import_module'
+18807 INFO: Setuptools: 'backports' appears to be a full setuptools-vendored copy - creating alias to 'setuptools._vendor.backports'!
+18811 INFO: Processing standard module hook 'hook-setuptools.py' from 'C:\\Users\\adm\\AppData\\Local\\Temp\\nexus-release-validation\\venv311\\Lib\\site-packages\\PyInstaller\\hooks'
+18818 INFO: Processing pre-safe-import-module hook 'hook-distutils.py' from 'C:\\Users\\adm\\AppData\\Local\\Temp\\nexus-release-validation\\venv311\\Lib\\site-packages\\PyInstaller\\hooks\\pre_safe_import_module'
+18818 INFO: Processing pre-find-module-path hook 'hook-distutils.py' from 'C:\\Users\\adm\\AppData\\Local\\Temp\\nexus-release-validation\\venv311\\Lib\\site-packages\\PyInstaller\\hooks\\pre_find_module_path'
+19154 INFO: Processing standard module hook 'hook-distutils.py' from 'C:\\Users\\adm\\AppData\\Local\\Temp\\nexus-release-validation\\venv311\\Lib\\site-packages\\PyInstaller\\hooks'
+19168 INFO: Processing standard module hook 'hook-distutils.util.py' from 'C:\\Users\\adm\\AppData\\Local\\Temp\\nexus-release-validation\\venv311\\Lib\\site-packages\\PyInstaller\\hooks'
+19189 INFO: Processing standard module hook 'hook-_osx_support.py' from 'C:\\Users\\adm\\AppData\\Local\\Temp\\nexus-release-validation\\venv311\\Lib\\site-packages\\PyInstaller\\hooks'
+19205 INFO: Processing pre-safe-import-module hook 'hook-packaging.py' from 'C:\\Users\\adm\\AppData\\Local\\Temp\\nexus-release-validation\\venv311\\Lib\\site-packages\\PyInstaller\\hooks\\pre_safe_import_module'
+19395 INFO: Processing pre-safe-import-module hook 'hook-jaraco.py' from 'C:\\Users\\adm\\AppData\\Local\\Temp\\nexus-release-validation\\venv311\\Lib\\site-packages\\PyInstaller\\hooks\\pre_safe_import_module'
+19411 INFO: Setuptools: 'jaraco' appears to be a full setuptools-vendored copy - creating alias to 'setuptools._vendor.jaraco'!
+19418 INFO: Processing standard module hook 'hook-setuptools._vendor.jaraco.text.py' from 'C:\\Users\\adm\\AppData\\Local\\Temp\\nexus-release-validation\\venv311\\Lib\\site-packages\\PyInstaller\\hooks'
+19477 INFO: Processing pre-safe-import-module hook 'hook-more_itertools.py' from 'C:\\Users\\adm\\AppData\\Local\\Temp\\nexus-release-validation\\venv311\\Lib\\site-packages\\PyInstaller\\hooks\\pre_safe_import_module'
+19478 INFO: Setuptools: 'more_itertools' appears to be a setuptools-vendored copy - creating alias to 'setuptools._vendor.more_itertools'!
+20113 INFO: Processing pre-safe-import-module hook 'hook-wheel.py' from 'C:\\Users\\adm\\AppData\\Local\\Temp\\nexus-release-validation\\venv311\\Lib\\site-packages\\PyInstaller\\hooks\\pre_safe_import_module'
+20113 INFO: Setuptools: 'wheel' appears to be a setuptools-vendored copy - creating alias to 'setuptools._vendor.wheel'!
+20327 INFO: Processing standard module hook 'hook-charset_normalizer.py' from 'C:\\Users\\adm\\AppData\\Local\\Temp\\nexus-release-validation\\venv311\\Lib\\site-packages\\_pyinstaller_hooks_contrib\\stdhooks'
+20680 INFO: Processing standard module hook 'hook-pywintypes.py' from 'C:\\Users\\adm\\AppData\\Local\\Temp\\nexus-release-validation\\venv311\\Lib\\site-packages\\_pyinstaller_hooks_contrib\\stdhooks'
+21165 INFO: Analyzing hidden import 'uvicorn.__main__'
+21165 INFO: Analyzing hidden import 'uvicorn.lifespan'
+21165 INFO: Analyzing hidden import 'uvicorn.lifespan.off'
+21167 INFO: Analyzing hidden import 'uvicorn.lifespan.on'
+21169 INFO: Analyzing hidden import 'uvicorn.loops'
+21169 INFO: Analyzing hidden import 'uvicorn.loops.asyncio'
+21171 INFO: Analyzing hidden import 'uvicorn.loops.auto'
+21173 INFO: Analyzing hidden import 'uvicorn.loops.zuvloop'
+21173 INFO: Analyzing hidden import 'uvicorn.protocols.http.auto'
+21173 INFO: Analyzing hidden import 'uvicorn.protocols.websockets.auto'
+21175 INFO: Analyzing hidden import 'uvicorn.workers'
+21177 INFO: Processing module hooks (post-graph stage)...
+21532 WARNING: Hidden import "tzdata" not found!
+22858 INFO: Processing standard module hook 'hook-sqlalchemy.py' from 'C:\\Users\\adm\\AppData\\Local\\Temp\\nexus-release-validation\\venv311\\Lib\\site-packages\\PyInstaller\\hooks'
+23215 WARNING: Hidden import "pysqlite2" not found!
+23215 WARNING: Hidden import "MySQLdb" not found!
+23264 INFO: Processing standard module hook 'hook-sqlite3.py' from 'C:\\Users\\adm\\AppData\\Local\\Temp\\nexus-release-validation\\venv311\\Lib\\site-packages\\PyInstaller\\hooks'
+23581 INFO: Performing binary vs. data reclassification (77 entries)
+23581 INFO: Looking for ctypes DLLs
+23654 INFO: Analyzing run-time hooks ...
+23660 INFO: Including run-time hook 'pyi_rth_pkgutil.py' from 'C:\\Users\\adm\\AppData\\Local\\Temp\\nexus-release-validation\\venv311\\Lib\\site-packages\\PyInstaller\\hooks\\rthooks'
+23662 INFO: Including run-time hook 'pyi_rth_inspect.py' from 'C:\\Users\\adm\\AppData\\Local\\Temp\\nexus-release-validation\\venv311\\Lib\\site-packages\\PyInstaller\\hooks\\rthooks'
+23664 INFO: Including run-time hook 'pyi_rth_multiprocessing.py' from 'C:\\Users\\adm\\AppData\\Local\\Temp\\nexus-release-validation\\venv311\\Lib\\site-packages\\PyInstaller\\hooks\\rthooks'
+23664 INFO: Including run-time hook 'pyi_rth_pywintypes.py' from 'C:\\Users\\adm\\AppData\\Local\\Temp\\nexus-release-validation\\venv311\\Lib\\site-packages\\_pyinstaller_hooks_contrib\\rthooks'
+23664 INFO: Including run-time hook 'pyi_rth_setuptools.py' from 'C:\\Users\\adm\\AppData\\Local\\Temp\\nexus-release-validation\\venv311\\Lib\\site-packages\\PyInstaller\\hooks\\rthooks'
+23664 INFO: Including run-time hook 'pyi_rth_cryptography_openssl.py' from 'C:\\Users\\adm\\AppData\\Local\\Temp\\nexus-release-validation\\venv311\\Lib\\site-packages\\_pyinstaller_hooks_contrib\\rthooks'
+23680 INFO: Creating base_library.zip...
+23696 INFO: Looking for dynamic libraries
+25567 INFO: Extra DLL search directories (AddDllDirectory): []
+25567 INFO: Extra DLL search directories (PATH): []
+25865 INFO: Warnings written to D:\WorksSpace Dev\Projet en Dev\NEXUS AI\services\api\build\nexus-api\warn-nexus-api.txt
+26009 INFO: Graph cross-reference written to D:\WorksSpace Dev\Projet en Dev\NEXUS AI\services\api\build\nexus-api\xref-nexus-api.html
+26041 INFO: checking PYZ
+26041 INFO: Building PYZ because PYZ-00.toc is non existent
+26041 INFO: Building PYZ (ZlibArchive) D:\WorksSpace Dev\Projet en Dev\NEXUS AI\services\api\build\nexus-api\PYZ-00.pyz
+27219 INFO: Building PYZ (ZlibArchive) D:\WorksSpace Dev\Projet en Dev\NEXUS AI\services\api\build\nexus-api\PYZ-00.pyz completed successfully.
+27252 INFO: checking PKG
+27252 INFO: Building PKG because PKG-00.toc is non existent
+27252 INFO: Building PKG (CArchive) nexus-api.pkg
+27268 INFO: Building PKG (CArchive) nexus-api.pkg completed successfully.
+27268 INFO: Bootloader C:\Users\adm\AppData\Local\Temp\nexus-release-validation\venv311\Lib\site-packages\PyInstaller\bootloader\Windows-64bit-intel\runw.exe
+27268 INFO: checking EXE
+27268 INFO: Building EXE because EXE-00.toc is non existent
+27268 INFO: Building EXE from EXE-00.toc
+27268 INFO: Copying bootloader EXE to D:\WorksSpace Dev\Projet en Dev\NEXUS AI\services\api\build\nexus-api\nexus-api.exe
+27318 INFO: Copying icon to EXE
+27347 INFO: Copying 0 resources to EXE
+27348 INFO: Embedding manifest in EXE
+27374 INFO: Appending PKG archive to EXE
+27420 INFO: Fixing EXE headers
+27643 INFO: Building EXE from EXE-00.toc completed successfully.
+27646 INFO: checking COLLECT
+27646 INFO: Building COLLECT because COLLECT-00.toc is non existent
+27646 INFO: Removing dir D:\WorksSpace Dev\Projet en Dev\NEXUS AI\services\api\dist\nexus-api
+27664 INFO: Building COLLECT COLLECT-00.toc
+27848 INFO: Building COLLECT COLLECT-00.toc completed successfully.
+27852 INFO: Build complete! The results are available in: D:\WorksSpace Dev\Projet en Dev\NEXUS AI\services\api\dist

@@ -77,6 +77,13 @@ def init_db() -> None:
         from alembic.config import Config
 
         config = Config(str(ini))
+        # Alembic validates script_location from the ini (relative to the
+        # process cwd) before env.py runs; in the packaged app the cwd is the
+        # backend directory while migrations live in _internal/. Pin an
+        # absolute path next to alembic.ini so both layouts work.
+        migrations_dir = ini.resolve().parent / "migrations"
+        if migrations_dir.is_dir():
+            config.set_main_option("script_location", str(migrations_dir))
         tables = set(inspect(engine).get_table_names())
         app_tables = set(Base.metadata.tables)
         if "alembic_version" not in tables:

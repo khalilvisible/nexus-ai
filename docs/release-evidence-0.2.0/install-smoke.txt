@@ -1,0 +1,15 @@
+ELECTRON_RUN_AS_NODE= PATH=C:\Windows\System32;C:\Windows
+app exited: True exit=0
+{
+  "ok": true,
+  "app": "NEXUS AI",
+  "version": "0.2.0",
+  "origin": "http://127.0.0.1:50609",
+  "dataDir": "C:\\Users\\adm\\AppData\\Local\\Temp\\nexus-release-validation\\installed-data",
+  "packaged": true
+}
+db exists: True
+C:\Users\adm\AppData\Local\Temp\nexus-release-validation\installed-data\secrets DESKTOP-LU8FKTU\adm:(F)
+
+1 fichiers correctement trait‚sÿ; ‚chec du traitement de 0 fichiers
+leftover nexus-api: 0

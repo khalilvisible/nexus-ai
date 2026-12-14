@@ -7,7 +7,7 @@ export default defineConfig({
     // Loopback only: the dev API is unauthenticated (no NEXUS_API_TOKEN),
     // so the Vite proxy must never be reachable from the LAN.
     host: "127.0.0.1",
-    port: 5173,
+    port: Number(process.env.VITE_PORT ?? 5173),
     strictPort: true,
     proxy: {
       "/api": { target: "http://127.0.0.1:8765", changeOrigin: false },
@@ -19,17 +19,16 @@ export default defineConfig({
     sourcemap: false,
     rollupOptions: {
       output: {
+        // NOTE: do not split react/markdown into separate manual chunks.
+        // Rollup produced a circular chunk graph (entry <-> markdown <->
+        // react-vendor) whose production bundle crashed at startup with
+        // "Cannot access 'Jr' before initialization" (black window in the
+        // packaged app; Vite dev mode does not reproduce it). A single
+        // vendor chunk plus the standalone terminal chunk is cycle-free;
+        // route-level lazy() splitting is unaffected.
         manualChunks(id) {
           if (!id.includes("node_modules")) return undefined;
-          if (
-            ["react-markdown", "remark-", "rehype-", "highlight.js", "micromark", "mdast-", "unified", "hast-"].some(
-              (token) => id.includes(token)
-            )
-          ) {
-            return "markdown";
-          }
           if (id.includes("@xterm")) return "terminal";
-          if (id.includes("react") || id.includes("scheduler")) return "react-vendor";
           return "vendor";
         },
       },

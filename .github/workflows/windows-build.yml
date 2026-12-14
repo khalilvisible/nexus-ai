@@ -69,6 +69,9 @@ jobs:
       - name: Frontend production build
         run: npm run build
 
+      - name: Generate app icon
+        run: python scripts/make-icon.py
+
       - name: Package backend runtime
         working-directory: services/api
         run: python -m PyInstaller --noconfirm --clean nexus-api.spec

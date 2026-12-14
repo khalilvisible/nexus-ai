@@ -40,7 +40,8 @@ def _png_bytes(width: int = 320, height: int = 200) -> bytes:
 def test_capture_screen_writes_png_and_metadata(monkeypatch, tmp_path):
     # Force the Linux branch whatever the host OS: on Windows capture_screen
     # would otherwise build the PowerShell command (covered separately below).
-    monkeypatch.setattr(screenshots.os, "name", "posix")
+    # Never patch os.name: pathlib consults it at runtime on Python 3.11.
+    monkeypatch.setattr(screenshots, "_capture_kind", lambda: "linux")
     monkeypatch.setattr(screenshots.settings, "data_dir", tmp_path)
     monkeypatch.setattr(screenshots.shutil, "which", lambda name: "/usr/bin/grim")
 

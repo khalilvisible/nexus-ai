@@ -1,6 +1,6 @@
 # NEXUS AI — Test Report
 
-Date: 2026-12-13
+Date: 2026-12-13 (Windows final validation: 2026-12-14, see `docs/RELEASE_VALIDATION_0.2.0.md`)
 Build: `0.2.0`
 
 ## Environment
@@ -276,3 +276,21 @@ cd services/api
 - Cloud-provider wire compatibility is not verified in this environment.
 - The test database is created in a temporary directory and is not cleaned up automatically
   after the process exits.
+
+## Windows final validation (2026-12-14)
+
+Full report: [`docs/RELEASE_VALIDATION_0.2.0.md`](docs/RELEASE_VALIDATION_0.2.0.md); raw evidence in `docs/release-evidence-0.2.0/`.
+
+Environment: Windows build 26200; Python 3.11.18 (uv venv, CI-equivalent), portable Node v22.14.0;
+Ollama 0.40.22 installed during validation with real `qwen2.5:0.5b`; no cloud credentials.
+
+Results on final code:
+
+- Backend (Python 3.11.18, `requirements.lock`): **98 tests — 92 passed, 6 skipped, 0 failed**; ruff clean; `pip-audit` 0 vulnerabilities.
+- Live Ollama (real server, `NEXUS_LIVE_OLLAMA_URL`): **2 passed, 1 skipped** (cloud-gated) — discovery, chat, streaming, routing, agent tool call. Not mocked.
+- Frontend: typecheck passed; vitest **6/6 passed**; `npm audit --omit=dev` 0 vulnerabilities.
+- Playwright e2e: **9/9 passed** (run on port 5199 via `NEXUS_E2E_PORT` because an unrelated user process occupies 5173 on the validation host; that process was not touched).
+- Production bundle headless-Chromium check: renders with **0 console/page errors** (this caught a real startup crash from Vite chunk splitting in the packaged build; fixed with a single vendor chunk).
+- Windows installer `apps/desktop/release/NEXUS-AI-Setup-0.2.0.exe`, SHA-256 `BB434C09927AAB6412338251017A81BA0E9C9FB388505494F1EF8D4748EEA93B`: silent install, packaged GUI render, bundled-backend smoke (auth 401/401/200, `alembic_version=43fe787b9769`, secrets-dir ACL single ACE), stripped-`PATH` launch proving bundled Python/Node suffice, upgrade persistence, and clean uninstall with user-data preservation all passed.
+
+Still blocked (not passed): actual GitHub Actions run of `windows-build.yml` (no remote/`gh` here; every step replicated locally), clean-Windows-VM install (no VM), cloud-provider live test (no credentials), code signing (unsigned installer). Decision: validated release candidate, formal RELEASE READY pending the GitHub Actions green run and one clean-VM install.

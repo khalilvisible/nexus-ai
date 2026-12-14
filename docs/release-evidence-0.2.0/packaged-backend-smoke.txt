@@ -1,0 +1,16 @@
+health(no auth): 200 {'status': 'ok', 'app': 'NEXUS AI', 'version': '0.2.0', 'data_dir': 'C:\\Users\\adm\\AppData\\Local\\Temp\\nexus-release-validation\\packaged-data'}
+settings(no auth): (401, {'detail': 'NEXUS session required'})
+settings(bad token): (401, {'detail': 'NEXUS session required'})
+settings(good token): 200 version: 0.2.0
+system tools.node: v22.14.0 | python: 3.11.18
+create project: 201
+write file: 200
+read file: 200 packaged-ok
+backend exited: 1
+alembic_version: [('43fe787b9769',)]
+tables: 16
+secrets ACL check via icacls:
+C:\Users\adm\AppData\Local\Temp\nexus-release-validation\packaged-data\secrets DESKTOP-LU8FKTU\adm:(F)
+
+1 fichiers correctement trait‚sÿ; ‚chec du traitement de 0 fichiers
+

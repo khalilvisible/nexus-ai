@@ -13,6 +13,10 @@ if (-not (Test-Path "$Venv/Scripts/python.exe")) {
   "pyinstaller>=6.10" `
   "pyinstaller-hooks-contrib>=2024.8"
 
+if (-not (Test-Path "$Root/apps/desktop/build/icon.ico")) {
+  & "$Venv/Scripts/python.exe" "$Root/scripts/make-icon.py"
+}
+
 Push-Location "$Root/services/api"
 try {
   & "$Venv/Scripts/python.exe" -m PyInstaller --noconfirm --clean nexus-api.spec

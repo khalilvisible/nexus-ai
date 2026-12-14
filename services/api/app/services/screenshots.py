@@ -89,15 +89,27 @@ def _linux_command(path: Path) -> list[str]:
     )
 
 
+def _capture_kind() -> str:
+    """Host capture backend. Isolated so tests can patch this function
+    instead of mutating ``os.name`` (which breaks ``pathlib`` on
+    Python 3.11/Windows at runtime)."""
+    if os.name == "nt":
+        return "windows"
+    if sys.platform == "darwin":
+        return "darwin"
+    return "linux"
+
+
 def capture_screen() -> dict[str, Any]:
     """Capture the full desktop to a PNG file inside the NEXUS data directory."""
     directory = screenshots_dir()
     captured_at = datetime.now(UTC)
     path = directory / f"nexus-{captured_at:%Y%m%d-%H%M%S}-{uuid.uuid4().hex[:8]}.png"
 
-    if os.name == "nt":
+    kind = _capture_kind()
+    if kind == "windows":
         command = _windows_command(path)
-    elif sys.platform == "darwin":
+    elif kind == "darwin":
         command = ["screencapture", "-x", str(path)]
     else:
         command = _linux_command(path)

@@ -1,0 +1,17 @@
+
+> nexus-ai@0.2.0 test:ui
+> npm run test -w @nexus/desktop
+
+
+> @nexus/desktop@0.2.0 test
+> vitest run
+
+
+ RUN  v5.1.2 D:/WorksSpace Dev/Projet en Dev/NEXUS AI/apps/desktop
+
+
+ Test Files  2 passed (2)
+      Tests  6 passed (6)
+   Start at  14:18:39
+   Duration  591ms (import 65%, transform 21%, worker 9%, tests 6%)
+
