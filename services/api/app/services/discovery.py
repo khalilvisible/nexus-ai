@@ -131,6 +131,16 @@ PROVIDER_PRESETS: list[dict[str, Any]] = [
         "base_url": "http://127.0.0.1:1337/v1",
         "is_local": True,
     },
+    {
+        # Local unified gateway aggregating many upstream models behind one
+        # OpenAI-compatible endpoint. The unified API key is per-user and
+        # must be added in Settings (backend vault) -- never preset here.
+        "id": "freellmapi",
+        "name": "FreeLLMAPI",
+        "kind": "openai_compatible",
+        "base_url": "http://127.0.0.1:31415/v1",
+        "is_local": True,
+    },
 ]
 
 
