@@ -10,6 +10,7 @@ from typing import Any
 from ..config import settings
 from ..models import AgentRun
 from .node_runtime import resolve_node
+from .processes import kill_process_tree
 from .tools import ToolExecutor, ToolResult
 
 
@@ -81,7 +82,7 @@ class BatchExecutor:
         try:
             calls, stderr = await asyncio.wait_for(self._bridge(process), timeout=timeout)
         except TimeoutError:
-            process.kill()
+            kill_process_tree(process)
             await process.wait()
             return ToolResult(False, f"Batch script timed out after {timeout} seconds")
         except RuntimeError as exc:

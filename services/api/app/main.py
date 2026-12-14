@@ -23,6 +23,7 @@ from .routers import (
     events,
     games,
     github,
+    hub,
     mcp,
     memory,
     monitor,
@@ -166,6 +167,7 @@ for router in (
     computer_use.router,
     monitor.router,
     multi_agent.router,
+    hub.router,
 ):
     app.include_router(router)
 

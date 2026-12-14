@@ -139,7 +139,11 @@ jobs:
           $env:NEXUS_SMOKE_TEST = "1"
           $env:NEXUS_SMOKE_RESULT = $result
           $env:NEXUS_DATA_DIR = $dataDir
-          $app = Start-Process -FilePath $exe -ArgumentList "--disable-gpu" -PassThru
+          # ELECTRON_RUN_AS_NODE must not leak into the app process, and
+          # current Electron rejects --disable-gpu as a bad option; smoke
+          # mode disables hardware acceleration from main.cjs instead.
+          Remove-Item Env:\ELECTRON_RUN_AS_NODE -ErrorAction SilentlyContinue
+          $app = Start-Process -FilePath $exe -PassThru
           $deadline = (Get-Date).AddSeconds(90)
           while ((Get-Date) -lt $deadline -and -not (Test-Path $result)) {
             if ($app.HasExited) { break }

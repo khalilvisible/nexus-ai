@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy import select
 from sqlalchemy.orm import Session, selectinload
 
@@ -69,12 +69,15 @@ def _session_query():
 async def list_sessions(
     project_id: str | None = None,
     include_messages: bool = True,
+    # Most-recent-first page: without a bound this loaded every session
+    # (and, by default, every message) on each call.
+    limit: int = Query(default=100, ge=1, le=1000),
     db: Session = Depends(get_db),
 ):
     query = select(ChatSession).options(selectinload(ChatSession.project))
     if include_messages:
         query = query.options(selectinload(ChatSession.messages))
-    query = query.order_by(ChatSession.updated_at.desc())
+    query = query.order_by(ChatSession.updated_at.desc()).limit(limit)
     if project_id:
         query = query.where(ChatSession.project_id == project_id)
     sessions = list(db.scalars(query))

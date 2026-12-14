@@ -34,25 +34,25 @@ Last updated: 2026-12-14 (0.4.0 Persistent Intelligence & Computer Use). Status 
 | GitHub complete workflows (0.4.0 Phase E) | ✅ Implemented, locally verified | Authorized writes (prepare/execute single-use tokens, token-scope check, `allow_github_writes` default off), PR checks endpoint, local branch creation; live REST writes untested (no token) |
 | Workflow persistence completion (0.4.0 Phase F) | ✅ Implemented, locally verified | Resume skips completed nodes (stored branch followed), `loop` node with cap, interrupted-run recovery |
 | Integrated Mission Monitor (0.4.0 Phase G) | ✅ Implemented | Unified multi-agent/workflow/agent missions with progress, retries, errors, checkpoints and recorded token usage (`estimated_cost_usd` null until pricing is recorded); Intelligence page panel with pause/resume/cancel |
+| Universal Model Hub (0.4.0) | ✅ Implemented, locally verified | Provider gateway + Smart Router + billing-honest fallback/circuit breakers + usage ledger (`d4e5f6a7b8c9`), council/pipeline, benchmarks feeding routing, tool registry, 9 new presets incl. native Anthropic, `/api/hub/*`, tabbed `/hub` UI, 12 new slash commands; agent-loop model calls run through the gateway with per-iteration ledger entries; live cloud/Gmail OAuth still need credentials (see `docs/MILESTONE_0.4.0_HUB.md`) |
 | Agent monitor | ✅ Implemented | Roster, runs, approvals, cancellation |
 | Sub-agent orchestration | ✅ Implemented | `delegate_task`, child runs, depth/count limits, sub-agent events |
 | PTC batch execution | ✅ Implemented | TypeScript script in Node permission sandbox with guarded tool bridge |
 | Architect reasoning | ✅ Implemented | Orchestrator and Architect agents for design, debugging, and decomposition |
-| Git integration | 🟡 Partial | Local status/diff/log; GitHub API pending |
-| GitHub API | ⬜ Not implemented | No clone/push/PR/release support yet |
-| Browser automation | ⬜ Not implemented | Not wired into this build |
-| Computer Use | ⬜ Not implemented | Not wired into this build |
+| Git integration | ✅ Implemented | Local status/diff/log, worktrees, branch creation; GitHub API above (clone/push/release not exposed) |
 | Marketplace | ⬜ Not implemented | Local skill import only |
-| Image understanding | ⬜ Not implemented | Vision capability detected, chat upload not implemented |
+| Image understanding (chat upload) | ⬜ Not implemented | Vision capability detected and screenshot analysis implemented; chat image upload not implemented |
 | Windows Credential Manager | ⬜ Not implemented | Fernet encryption in SQLite instead |
 | Scheduled workflows | ⬜ Not implemented | Manual execution only |
+| Code signing / clean-VM install | ⬜ Not implemented | Installer is unsigned; clean-machine install not yet executed |
+| GitHub Actions runs | ⬜ Not executed yet | No git remote configured; workflows validated locally, never run on GitHub |
 | Bundled Python runtime | ✅ Implemented, Windows validated locally | PyInstaller onedir bundle; Linux and Windows smoke tests passed (packaged `nexus-api.exe`, Alembic stamp, auth); GitHub Actions run still pending |
 | Bundled Node runtime (PTC batch) | ✅ Implemented, Windows validated locally | Portable Node 22 fetched at packaging time into `resources/node/`; dev resolves `NEXUS_NODE_PATH` → bundled → PATH, and batch degrades gracefully when absent; packaged `/api/system` reports bundled Node with system `PATH` stripped |
-| Multi-agent task graph | 🟡 Partial | Sub-agent delegation exists; dependency graph and worktrees pending |
-| Task timeline | 🟡 Partial | Nested run tree endpoint; dependency-aware task graph pending |
+| Multi-agent task graph | ✅ Implemented | Dependency DAG with cycle detection, parallel levels and blackboard sharing (0.3.0), persisted with restart recovery (0.4.0) |
+| Task timeline | ✅ Implemented | Nested run tree endpoint plus Mission Monitor dependency view (0.4.0) |
 | Memory | ✅ Implemented | CRUD, scoped listing, text search, checkpoints |
 | Project Brain | 🟡 Partial | File/memory context exists; semantic index pending |
-| Windows installer | ✅ Implemented, validated locally on Windows | NSIS `NEXUS-AI-Setup-0.2.0.exe` (SHA-256 in `docs/RELEASE_VALIDATION_0.2.0.md`): silent install, packaged GUI render, upgrade persistence, uninstall with data preservation all executed 2026-12-14; clean-VM install and code signing still pending |
+| Windows installer | ✅ Implemented, validated locally on Windows | NSIS `NEXUS-AI-Setup-0.4.0.exe` rebuilt and smoke-tested 2026-12-14 (silent per-user install, packaged launch against bundled backend, hub migration `d4e5f6a7b8c9` applied on a fresh data dir, no orphan backend; SHA-256 + evidence in `docs/RELEASE_VALIDATION_0.4.0.md`; 0.2.0 history in `docs/RELEASE_VALIDATION_0.2.0.md`): clean-VM install and code signing still pending |
 | Backend runtime packaging | ✅ Implemented, validated locally on Windows | PyInstaller onedir bundle (`nexus-api.exe`); Linux and Windows smoke tests passed; absolute Alembic `script_location` ensures migrations run packaged |
 | Diagnostics panel | ✅ Implemented | Backend health, runtime mode, model counts, data/log paths, backend log tail |
 | Performance | ✅ Optimized | Lazy routes, split vendor chunks, composite SQLite indexes, trimmable list payloads, eager loading |
@@ -89,9 +89,9 @@ Last updated: 2026-12-14 (0.4.0 Persistent Intelligence & Computer Use). Status 
 
 ## Known gaps
 
-- Real Ollama calls are verified. Cloud providers remain unverified because no credentials were available; their live tests stay skipped.
+- Real Ollama calls are verified. Cloud providers remain unverified because no credentials were available; their live tests stay skipped. The 0.4.0 Model Hub (gateway, Anthropic adapter, fallback honesty) is verified against fake adapters and loopback HTTP servers; Google account integration reports `not_configured` until the operator sets `NEXUS_GOOGLE_CLIENT_ID/SECRET`.
 - The Electron window was not launched in the headless Linux environment; it was launched for real in the Windows validation (packaged GUI render verified, backend exits on close, no orphan processes).
-- The PyInstaller backend bundle and NSIS installer were built and exercised on Windows on 2026-12-14 (see `docs/RELEASE_VALIDATION_0.2.0.md`): install, packaged GUI, upgrade, uninstall, and stripped-`PATH` independence passed. Still outstanding: the actual GitHub Actions run, a clean-Windows-VM install, code signing, and cloud-provider live validation (no credentials).
+- The 0.4.0 PyInstaller backend bundle and NSIS installer were rebuilt and exercised on Windows on 2026-12-14 (see `docs/RELEASE_VALIDATION_0.4.0.md` and the 0.2.0 report): packaged-backend smoke on a fresh data dir (health 0.4.0, hub endpoints, alembic head `d4e5f6a7b8c9`), silent install, and installed-app launch smoke all pass with no orphan processes; two smoke-harness bugs (rejected `--disable-gpu`, leaked `ELECTRON_RUN_AS_NODE`) were found and fixed in the script and CI workflow. Still outstanding: the actual GitHub Actions run, a clean-Windows-VM install, code signing, and cloud-provider live validation (no credentials).
 - The Playwright journey passes locally with extracted Chromium system libraries. The CI workflow has not been executed because this environment has no Git remote or GitHub credentials.
 - The model-driven journey is verified through the backend API with real Ollama. A browser-driven model journey still requires a working Chromium environment.
 - Live Unity, Blender, and Godot MCP servers were not connected in this environment; only presets and the MCP tool plumbing are tested.

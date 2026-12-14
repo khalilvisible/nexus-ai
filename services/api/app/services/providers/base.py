@@ -109,6 +109,47 @@ class ProviderAdapter(ABC):
     async def pull_model(self, model: str, on_progress=None) -> None:  # noqa: ANN001
         raise ProviderError(f"{self.kind} does not support model pulls")
 
+    # --- Optional universal-interface capabilities (§4) -------------------
+    # Every method below has a safe default so adapters only override what
+    # their provider genuinely supports. Unsupported capabilities report
+    # ``supported: False`` -- callers must never assume them.
+
+    async def initialize(self) -> dict[str, Any]:
+        return {"ok": True, "supported": False, "detail": "stateless adapter: nothing to initialize"}
+
+    async def authenticate(self) -> dict[str, Any]:
+        has_key = bool(self.provider.api_key_encrypted) if self.provider else False
+        return {"ok": True, "supported": has_key, "detail": "api key configured" if has_key else "no api key configured"}
+
+    async def health_check(self) -> dict[str, Any]:
+        """Structured health result (test_connection kept for compatibility)."""
+        result = await self.test_connection()
+        return {"ok": bool(result.get("ok")), "supported": True, **result}
+
+    async def get_model_info(self, model: str) -> ModelInfo | None:
+        try:
+            for info in await self.list_models():
+                if info.name == model:
+                    return info
+        except Exception:  # noqa: BLE001 - capability probe must not raise
+            return None
+        return None
+
+    async def discover_capabilities(self, model: str) -> dict[str, Any]:
+        info = await self.get_model_info(model)
+        if info is None:
+            return {"supported": False, "capabilities": {}}
+        return {"supported": True, "capabilities": dict(info.capabilities)}
+
+    async def get_usage(self) -> dict[str, Any]:
+        return {"supported": False, "detail": f"{self.kind} exposes no usage endpoint here"}
+
+    async def get_pricing(self, model: str) -> dict[str, Any]:
+        return {"supported": False, "model": model, "detail": "provider pricing not exposed by this adapter"}
+
+    async def disconnect(self) -> dict[str, Any]:
+        return {"ok": True, "supported": False, "detail": "stateless adapter: nothing to disconnect"}
+
 
 def parse_tool_arguments(raw: Any) -> dict[str, Any]:
     if raw is None:

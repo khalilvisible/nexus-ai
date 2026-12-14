@@ -30,6 +30,7 @@ import httpx
 
 from ..config import settings
 from .node_runtime import resolve_node
+from .processes import communicate_with_timeout
 
 MAX_PAGE_BYTES = 2_000_000
 MAX_TEXT_CHARS = 12_000
@@ -360,9 +361,10 @@ async def run_browser_steps(
             stderr=asyncio.subprocess.PIPE,
             env=env,
         )
-        stdout, stderr = await asyncio.wait_for(
-            process.communicate(json.dumps(payload).encode("utf-8")),
-            timeout=max(10.0, min(timeout_seconds, 900.0)),
+        stdout, stderr = await communicate_with_timeout(
+            process,
+            max(10.0, min(timeout_seconds, 900.0)),
+            input_data=json.dumps(payload).encode("utf-8"),
         )
     except TimeoutError:
         raise BrowserError(f"Browser run timed out after {timeout_seconds:.0f}s") from None

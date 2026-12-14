@@ -17,8 +17,15 @@ Remove-Item $Result -ErrorAction SilentlyContinue
 $env:NEXUS_SMOKE_TEST = "1"
 $env:NEXUS_SMOKE_RESULT = $Result
 $env:NEXUS_DATA_DIR = $DataDir
+# ELECTRON_RUN_AS_NODE=1 (leaked from some dev/CI shells) makes the
+# Electron binary behave as plain Node and exit without running main.
+$PreviousRunAsNode = $env:ELECTRON_RUN_AS_NODE
+Remove-Item Env:\ELECTRON_RUN_AS_NODE -ErrorAction SilentlyContinue
 
-$App = Start-Process -FilePath $Exe -ArgumentList "--disable-gpu" -PassThru
+# NOTE: do not pass --disable-gpu here; current Electron rejects it as a
+# bad option before main runs. Smoke mode already disables hardware
+# acceleration via app.disableHardwareAcceleration() in main.cjs.
+$App = Start-Process -FilePath $Exe -PassThru
 try {
   $Deadline = (Get-Date).AddSeconds($TimeoutSeconds)
   while ((Get-Date) -lt $Deadline -and -not (Test-Path $Result)) {
@@ -39,6 +46,7 @@ try {
 }
 finally {
   Stop-Process -Id $App.Id -Force -ErrorAction SilentlyContinue
+  if ($null -ne $PreviousRunAsNode) { $env:ELECTRON_RUN_AS_NODE = $PreviousRunAsNode }
   Remove-Item Env:\NEXUS_SMOKE_TEST -ErrorAction SilentlyContinue
   Remove-Item Env:\NEXUS_SMOKE_RESULT -ErrorAction SilentlyContinue
   Remove-Item Env:\NEXUS_DATA_DIR -ErrorAction SilentlyContinue

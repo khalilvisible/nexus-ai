@@ -75,9 +75,8 @@ NEXUS AI executes model-requested tools on the user's machine. The primary risks
 
 ## Known gaps
 
-- API keys are encrypted in SQLite, not stored in Windows Credential Manager. Database schema is managed by Alembic migrations (`services/api/migrations/`); pre-Alembic databases are stamped at head without data loss.
-- Browser automation and Computer Use are not implemented; when added they must use allowlists, confirmation, and an emergency stop.
-- GitHub API integration is not implemented, so no OAuth tokens are stored yet.
+- API keys are encrypted in SQLite, not stored in Windows Credential Manager. Database schema is managed by Alembic migrations (`services/api/migrations/`); pre-Alembic databases are stamped at head only after their repaired schema is verified against the models, and a failed migration whose schema remains incomplete now aborts startup loudly instead of running on drifted tables.
+- Browser automation (SSRF-guarded Chromium runs), Windows Computer Use (allowlist + confirmation + persisted emergency stop) and GitHub API integration (env-only tokens, single-use prepare/execute writes) are implemented as described above; their live/cloud paths are not yet validated with real credentials.
 - The installer bundles a frozen PyInstaller backend (no system Python needed) and a portable Node.js 22 runtime for PTC batch execution; the Node binary is fetched at packaging time by `scripts/fetch-node-runtime.ps1`.
 - In development (`npm run dev:web`) the API token is unset and the API is unauthenticated: it stays bound to loopback (Vite now binds `127.0.0.1` only) and must never be exposed on a network.
 - The Fernet master key lives in the `secrets/` data directory, ACL-restricted to the current Windows user (`icacls`, inheritance removed) or `0o700`/`0o600` on POSIX. This protects against other local accounts, not against compromise of the user account itself.

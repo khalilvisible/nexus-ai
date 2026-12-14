@@ -7,6 +7,7 @@ from sqlalchemy import (
     JSON,
     Boolean,
     DateTime,
+    Float,
     ForeignKey,
     Index,
     Integer,
@@ -346,6 +347,63 @@ class AuditEvent(Base):
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), default=utcnow, index=True
     )
+
+
+class UsageLedgerEntry(TimestampMixin, Base):
+    """One row per provider *attempt* (Universal Model Hub §14).
+
+    Billing honesty (§9): ``status`` distinguishes work that was never
+    transmitted / rejected before processing from failures where the
+    provider may have processed (and billed) the request -- a timeout is
+    never recorded as "free". ``cost_status`` is ``estimated`` only when
+    pricing is actually known, ``unknown`` otherwise, ``free_local`` for
+    local inference.
+    """
+
+    __tablename__ = "usage_ledger"
+    __table_args__ = (
+        Index("ix_usage_created", "created_at"),
+        Index("ix_usage_request", "request_id"),
+        Index("ix_usage_model_created", "model_id", "created_at"),
+    )
+
+    id: Mapped[str] = mapped_column(String(32), primary_key=True, default=new_id)
+    request_id: Mapped[str] = mapped_column(String(64), index=True)
+    provider_id: Mapped[str | None] = mapped_column(String(64), index=True)
+    model_id: Mapped[str | None] = mapped_column(String(240), index=True)
+    project_id: Mapped[str | None] = mapped_column(String(32), index=True)
+    agent_id: Mapped[str | None] = mapped_column(String(64))
+    session_id: Mapped[str | None] = mapped_column(String(32))
+    input_tokens: Mapped[int] = mapped_column(Integer, default=0)
+    output_tokens: Mapped[int] = mapped_column(Integer, default=0)
+    cached_tokens: Mapped[int] = mapped_column(Integer, default=0)
+    estimated_cost_usd: Mapped[float | None] = mapped_column(Float)
+    cost_status: Mapped[str] = mapped_column(String(20), default="unknown")
+    latency_ms: Mapped[int | None] = mapped_column(Integer)
+    attempt: Mapped[int] = mapped_column(Integer, default=1)
+    fallback_from: Mapped[str | None] = mapped_column(String(240))
+    status: Mapped[str] = mapped_column(String(32), index=True)
+    error: Mapped[str | None] = mapped_column(Text)
+
+
+class BenchmarkResult(TimestampMixin, Base):
+    """Measured (never fabricated) model benchmark outcomes (§13)."""
+
+    __tablename__ = "benchmark_results"
+    __table_args__ = (Index("ix_benchmark_model_created", "model_id", "created_at"),)
+
+    id: Mapped[str] = mapped_column(String(32), primary_key=True, default=new_id)
+    model_id: Mapped[str] = mapped_column(String(240), index=True)
+    profile: Mapped[str] = mapped_column(String(40))
+    task: Mapped[str] = mapped_column(String(120))
+    passed: Mapped[bool] = mapped_column(Boolean, default=False)
+    score: Mapped[float | None] = mapped_column(Float)
+    latency_ms: Mapped[int | None] = mapped_column(Integer)
+    tokens_per_second: Mapped[float | None] = mapped_column(Float)
+    input_tokens: Mapped[int] = mapped_column(Integer, default=0)
+    output_tokens: Mapped[int] = mapped_column(Integer, default=0)
+    estimated_cost_usd: Mapped[float | None] = mapped_column(Float)
+    error: Mapped[str | None] = mapped_column(Text)
 
 
 class AppSetting(Base):

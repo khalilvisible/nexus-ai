@@ -68,6 +68,69 @@ PROVIDER_PRESETS: list[dict[str, Any]] = [
         "kind": "openai_compatible",
         "base_url": "https://api.deepseek.com",
     },
+    {
+        "id": "anthropic",
+        "name": "Anthropic",
+        "kind": "anthropic",
+        "base_url": "https://api.anthropic.com",
+    },
+    {
+        "id": "mistral",
+        "name": "Mistral",
+        "kind": "openai_compatible",
+        "base_url": "https://api.mistral.ai/v1",
+    },
+    {
+        "id": "cerebras",
+        "name": "Cerebras",
+        "kind": "openai_compatible",
+        "base_url": "https://api.cerebras.ai/v1",
+    },
+    {
+        "id": "fireworks",
+        "name": "Fireworks",
+        "kind": "openai_compatible",
+        "base_url": "https://api.fireworks.ai/inference/v1",
+    },
+    {
+        "id": "qwen",
+        "name": "Qwen (DashScope)",
+        "kind": "openai_compatible",
+        "base_url": "https://dashscope-intl.aliyuncs.com/compatible-mode/v1",
+    },
+    {
+        "id": "github_models",
+        "name": "GitHub Models",
+        "kind": "openai_compatible",
+        "base_url": "https://models.github.ai/inference",
+    },
+    {
+        "id": "huggingface",
+        "name": "Hugging Face",
+        "kind": "openai_compatible",
+        "base_url": "https://router.huggingface.co/v1",
+    },
+    {
+        "id": "localai",
+        "name": "LocalAI",
+        "kind": "openai_compatible",
+        "base_url": "http://127.0.0.1:8080",
+        "is_local": True,
+    },
+    {
+        "id": "vllm",
+        "name": "vLLM",
+        "kind": "openai_compatible",
+        "base_url": "http://127.0.0.1:8000/v1",
+        "is_local": True,
+    },
+    {
+        "id": "jan",
+        "name": "Jan",
+        "kind": "openai_compatible",
+        "base_url": "http://127.0.0.1:1337/v1",
+        "is_local": True,
+    },
 ]
 
 
@@ -258,7 +321,18 @@ def route_model(db: Session, request: dict[str, Any]) -> dict[str, Any]:
     }
 
 
-def resolve_model(db: Session, model_id: str | None) -> tuple[ProviderConfig, ModelRecord]:
+def resolve_model(
+    db: Session, model_id: str | None, task: Any = None
+) -> tuple[ProviderConfig, ModelRecord]:
+    # Universal Model Hub: "auto" / "auto:<profile>" model ids resolve
+    # through the Smart Router instead of a fixed record. Manual ids keep
+    # their exact legacy behaviour.
+    if model_id == "auto" or (model_id or "").startswith("auto:"):
+        from .router import TaskSpec, resolve_with_router
+
+        profile = model_id.split(":", 1)[1] if ":" in model_id else "auto"
+        provider, record, _decision = resolve_with_router(db, profile, task or TaskSpec())
+        return provider, record
     query = (
         select(ModelRecord)
         .join(ProviderConfig)

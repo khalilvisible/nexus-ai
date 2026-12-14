@@ -1,26 +1,34 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { api } from "../lib/api";
 
 export function useApi<T>(path: string | null) {
   const [data, setData] = useState<T | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(Boolean(path));
+  // Monotonic request id: only the latest request may write state, so a
+  // slow earlier response (or reload) can never overwrite fresher data
+  // after the path changed.
+  const requestSeq = useRef(0);
 
   const reload = useCallback(async () => {
     if (!path) return;
+    const seq = ++requestSeq.current;
     setLoading(true);
     setError(null);
     try {
-      setData(await api<T>(path));
+      const value = await api<T>(path);
+      if (seq === requestSeq.current) setData(value);
     } catch (err) {
-      setError(err instanceof Error ? err.message : String(err));
+      if (seq === requestSeq.current) {
+        setError(err instanceof Error ? err.message : String(err));
+      }
     } finally {
-      setLoading(false);
+      if (seq === requestSeq.current) setLoading(false);
     }
   }, [path]);
 
   useEffect(() => {
-    let cancelled = false;
+    const seq = ++requestSeq.current;
     if (!path) {
       setData(null);
       setLoading(false);
@@ -30,16 +38,18 @@ export function useApi<T>(path: string | null) {
     setError(null);
     api<T>(path)
       .then((value) => {
-        if (!cancelled) setData(value);
+        if (seq === requestSeq.current) setData(value);
       })
       .catch((err) => {
-        if (!cancelled) setError(err instanceof Error ? err.message : String(err));
+        if (seq === requestSeq.current) {
+          setError(err instanceof Error ? err.message : String(err));
+        }
       })
       .finally(() => {
-        if (!cancelled) setLoading(false);
+        if (seq === requestSeq.current) setLoading(false);
       });
     return () => {
-      cancelled = true;
+      requestSeq.current += 1;
     };
   }, [path]);
 
@@ -54,26 +64,39 @@ export function usePolling<T>(path: string | null, intervalMs: number, enabled =
     if (!path || !enabled) return;
     let cancelled = false;
     let timer: number | undefined;
+    let inFlight = false;
 
     const load = async () => {
-      if (document.hidden) return;
+      if (inFlight) return;
+      inFlight = true;
+      if (timer) window.clearTimeout(timer);
+      timer = undefined;
       try {
-        const value = await api<T>(path);
-        if (!cancelled) {
-          setData(value);
-          setError(null);
+        if (!document.hidden) {
+          const value = await api<T>(path);
+          if (!cancelled) {
+            setData(value);
+            setError(null);
+          }
         }
       } catch (err) {
         if (!cancelled) setError(err instanceof Error ? err.message : String(err));
       } finally {
-        if (!cancelled) timer = window.setTimeout(load, intervalMs);
+        inFlight = false;
+        // Exactly one pending timer per chain: clear before rescheduling.
+        // (Previously a visibilitychange resume started a second chain
+        // without clearing the pending one, multiplying polling loops.)
+        if (!cancelled) {
+          if (timer) window.clearTimeout(timer);
+          timer = window.setTimeout(load, intervalMs);
+        }
       }
     };
     const resume = () => {
       if (!document.hidden) void load();
     };
     document.addEventListener("visibilitychange", resume);
-    load();
+    void load();
     return () => {
       cancelled = true;
       document.removeEventListener("visibilitychange", resume);

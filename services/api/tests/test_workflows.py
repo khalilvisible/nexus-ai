@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import shutil
+import sys
 import time
 import uuid
 from pathlib import Path
@@ -91,6 +92,45 @@ def test_workflow_runs_a_command_node(client, tmp_path: Path):
     assert finished["status"] == "completed", finished
     assert finished["node_states"]["command"]["status"] == "completed"
     assert "v" in finished["context"]["command"]["output"]
+
+
+def test_workflow_failing_command_node_fails_the_run(client, db, tmp_path: Path):
+    """A command exiting non-zero must fail its node and the whole run,
+    not be reported as a completed workflow (audit P0)."""
+    from app.services.permissions import save_permissions
+
+    save_permissions(db, {"command_mode": "full"})
+    project = _create_project(client, tmp_path)
+    (tmp_path / "fail.py").write_text("import sys\nsys.exit(3)\n", encoding="utf-8")
+    failing = f'"{sys.executable}" fail.py'
+    workflow = client.post(
+        "/api/workflows",
+        json={
+            "name": "Failing command workflow",
+            "definition": {
+                "nodes": [
+                    {"id": "start", "type": "start"},
+                    {"id": "boom", "type": "command", "config": {"command": failing}},
+                    {"id": "end", "type": "end"},
+                ],
+                "edges": [
+                    {"from": "start", "to": "boom"},
+                    {"from": "boom", "to": "end"},
+                ],
+            },
+        },
+    ).json()
+
+    run = client.post(
+        f"/api/workflows/{workflow['id']}/run", json={"project_id": project["id"]}
+    )
+    assert run.status_code == 202
+    finished = _wait_for_run(client, run.json()["id"], {"completed", "failed", "cancelled"})
+
+    assert finished["status"] == "failed", finished
+    assert finished["node_states"]["boom"]["status"] == "failed"
+    assert "exited 3" in finished["node_states"]["boom"]["error"]
+    assert "end" not in finished["node_states"] or finished["node_states"]["end"].get("status") != "completed"
 
 
 def test_workflow_pauses_at_human_approval(client, tmp_path: Path):

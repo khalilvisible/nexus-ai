@@ -4,8 +4,6 @@ import asyncio
 import json
 import os
 import re
-import signal
-import subprocess
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
@@ -16,6 +14,7 @@ from .browser import BrowserError, fetch_page, run_browser_steps
 from .github import GitHubError, perform_authorized_write, repo_overview, review_pull_request
 from .path_guard import PathGuard, detect_language, safe_relative_path
 from .permissions import classify_command
+from .processes import communicate_with_timeout, kill_process_tree
 from .screenshots import ScreenshotError, capture_screen
 from .vision import VisionError, analyze_image
 
@@ -312,23 +311,10 @@ TOOL_SCHEMAS: dict[str, dict[str, Any]] = {
 }
 
 
-def _kill_process_tree(process: asyncio.subprocess.Process) -> None:
-    """Terminate a timed-out command and its children, not only the shell."""
-    try:
-        if os.name == "nt":
-            subprocess.run(
-                ["taskkill", "/PID", str(process.pid), "/T", "/F"],
-                capture_output=True,
-                timeout=10,
-                check=False,
-            )
-        else:
-            os.killpg(os.getpgid(process.pid), signal.SIGKILL)
-    except (ProcessLookupError, PermissionError, OSError, subprocess.SubprocessError):
-        try:
-            process.kill()
-        except (ProcessLookupError, OSError):
-            return
+# Backwards-compatible alias: the implementation lives in processes.py so
+# every subprocess caller (workflows, multi-agent, git, browser, …) shares
+# the same tree-kill / timeout semantics.
+_kill_process_tree = kill_process_tree
 
 
 class ToolExecutor:
@@ -626,13 +612,8 @@ class ToolExecutor:
                 env=env,
                 start_new_session=os.name != "nt",
             )
-            stdout, _ = await asyncio.wait_for(process.communicate(), timeout=timeout)
+            stdout, _ = await communicate_with_timeout(process, timeout)
         except TimeoutError:
-            _kill_process_tree(process)
-            try:
-                await asyncio.wait_for(process.wait(), timeout=5)
-            except (TimeoutError, OSError):
-                pass
             return ToolResult(False, f"Command timed out after {timeout} seconds")
         output = stdout.decode("utf-8", errors="replace")
         if len(output) > 120_000:

@@ -19,6 +19,8 @@ from typing import Any
 
 import httpx
 
+from .processes import communicate_with_timeout
+
 GITHUB_API_BASE = "https://api.github.com"
 _WORKTREE_NAME_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$")
 _REMOTE_RE = re.compile(r"github\.com[:/]([^/\s]+)/([^/\s]+?)(?:\.git)?\s*$")
@@ -55,7 +57,7 @@ async def _run_git(root: Path, *args: str, timeout: float = 60.0) -> str:
             stdout=asyncio.subprocess.PIPE,
             stderr=asyncio.subprocess.PIPE,
         )
-        stdout, stderr = await asyncio.wait_for(process.communicate(), timeout=timeout)
+        stdout, stderr = await communicate_with_timeout(process, timeout)
     except TimeoutError:
         raise GitHubError(f"git {' '.join(args[:2])} timed out after {timeout:.0f}s") from None
     except OSError as exc:

@@ -6,7 +6,7 @@ NEXUS AI is a desktop application that combines a local FastAPI runtime, an Elec
 
 > **Windows target:** Windows 10 (1809+) and Windows 11, x64. The NSIS installer and a packaged-app smoke path are implemented, but a clean-machine Windows installation has not been executed in this environment.
 
-> **Status:** active development, milestone `0.2.0`. The foundation, provider layer, agent loop, project tools, workflows, sub-agent orchestration, PTC batch execution, Game Studio 3D project generation, opt-in screenshot verification, diagnostics, and a bundled backend runtime are implemented. Browser automation, Windows Computer Use, GitHub API integration, marketplace discovery, and image understanding are **not implemented yet**. Windows installer execution and cloud-provider validation remain unverified in this environment; real Ollama discovery, streaming, and agent tool calls are verified. See [IMPLEMENTATION_STATUS.md](IMPLEMENTATION_STATUS.md) for the evidence-based matrix.
+> **Status:** active development, milestone `0.4.0` (Persistent Intelligence & Computer Use). Everything listed under [Highlights](#highlights) is implemented — including Browser Automation, Windows Computer Use, and GitHub Intelligence/writes (0.3.0–0.4.0). Marketplace installation and chat image upload are not implemented. The 0.2.0 NSIS installer was validated locally on Windows; a clean-machine install, code signing, a GitHub Actions run, and cloud-provider validation remain outstanding. See [IMPLEMENTATION_STATUS.md](IMPLEMENTATION_STATUS.md) for the evidence-based matrix.
 
 ## Highlights
 
@@ -150,7 +150,7 @@ Supported targets: **Windows 10 (1809 or newer) and Windows 11, x64**. The insta
 unsigned by default, so Windows SmartScreen may show an "Unknown publisher" warning; configure
 `CSC_LINK` and `CSC_KEY_PASSWORD` and remove `CSC_IDENTITY_AUTO_DISCOVERY` to enable code signing.
 
-The NSIS installer is written to `apps/desktop/release/NEXUS-AI-Setup-0.2.0.exe`.
+The NSIS installer is written to `apps/desktop/release/NEXUS-AI-Setup-<version>.exe` (version from `apps/desktop/package.json`, currently `0.4.0`).
 The build script installs backend dependencies into `services/api/.venv-build`, runs
 PyInstaller against `services/api/nexus-api.spec`, then runs electron-builder.
 

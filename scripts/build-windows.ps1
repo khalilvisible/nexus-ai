@@ -17,4 +17,4 @@ finally {
   Pop-Location
 }
 
-Write-Host "Installer: $Root/apps/desktop/release/NEXUS-AI-Setup-0.2.0.exe"
+Write-Host "Installer: $Root/apps/desktop/release/NEXUS-AI-Setup-*.exe"

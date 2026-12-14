@@ -3,6 +3,7 @@ import {
   Files,
   LayoutDashboard,
   MessageSquare,
+  Network,
   Settings,
   Sparkles,
   TerminalSquare,
@@ -18,6 +19,7 @@ const items = [
   { to: "/files", icon: Files, label: "Project Explorer" },
   { to: "/agents", icon: Bot, label: "Agent Monitor" },
   { to: "/workflows", icon: Workflow, label: "Workflows" },
+  { to: "/hub", icon: Network, label: "Model Hub" },
   { to: "/skills", icon: Sparkles, label: "Skills" },
   { to: "/terminal", icon: TerminalSquare, label: "Terminal" },
 ];

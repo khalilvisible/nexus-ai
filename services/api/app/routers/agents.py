@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from datetime import UTC
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy import select
 from sqlalchemy.orm import Session, selectinload
 
@@ -155,15 +155,15 @@ def _run_out(run: AgentRun, include_events: bool = True) -> AgentRunOut:
 
 @router.get("/runs", response_model=list[AgentRunOut])
 async def list_runs(
-    limit: int = 50,
+    # Query(ge=1, le=200): a negative limit must be a 422, not SQLite's
+    # "LIMIT -1" (unlimited) that min(limit, 200) used to pass through.
+    limit: int = Query(default=50, ge=1, le=200),
     include_events: bool = True,
     db: Session = Depends(get_db),
 ):
     runs = list(
         db.scalars(
-            _run_query(include_events)
-            .order_by(AgentRun.created_at.desc())
-            .limit(min(limit, 200))
+            _run_query(include_events).order_by(AgentRun.created_at.desc()).limit(limit)
         )
     )
     return [_run_out(run, include_events) for run in runs]
@@ -182,11 +182,20 @@ async def get_run(
 
 
 @router.get("/runs/{run_id}/events", response_model=list)
-async def run_events(run_id: str, db: Session = Depends(get_db)):
+async def run_events(
+    run_id: str,
+    limit: int = Query(default=500, ge=1, le=5000),
+    db: Session = Depends(get_db),
+):
     if not db.get(AgentRun, run_id):
         raise HTTPException(404, "Run not found")
     events = list(
-        db.scalars(select(RunEvent).where(RunEvent.run_id == run_id).order_by(RunEvent.created_at))
+        db.scalars(
+            select(RunEvent)
+            .where(RunEvent.run_id == run_id)
+            .order_by(RunEvent.created_at)
+            .limit(limit)
+        )
     )
     return [
         {
@@ -205,14 +214,35 @@ async def run_tree(run_id: str, db: Session = Depends(get_db)):
     root = db.get(AgentRun, run_id)
     if not root:
         raise HTTPException(404, "Run not found")
-    runs = list(db.scalars(select(AgentRun).order_by(AgentRun.created_at)))
+    # Breadth-first descendant walk (one indexed JSON-extract query per
+    # level) instead of loading every AgentRun in the database, and an
+    # explicit visited set so a corrupt parent cycle can neither loop
+    # forever nor blow the recursion limit while rendering.
+    nodes: dict[str, AgentRun] = {root.id: root}
+    frontier = [root.id]
+    while frontier and len(nodes) < 500:
+        next_frontier: list[str] = []
+        for parent_id in frontier:
+            descendants = db.scalars(
+                select(AgentRun)
+                .where(AgentRun.context["parent_run_id"].as_string() == parent_id)
+                .order_by(AgentRun.created_at)
+            )
+            for child in descendants:
+                if child.id in nodes:
+                    continue
+                nodes[child.id] = child
+                next_frontier.append(child.id)
+                if len(nodes) >= 500:
+                    break
+        frontier = next_frontier
     children: dict[str, list[AgentRun]] = {}
-    for run in runs:
+    for run in sorted(nodes.values(), key=lambda item: item.created_at):
         parent_id = (run.context or {}).get("parent_run_id")
-        if parent_id:
+        if parent_id in nodes and parent_id != run.id:
             children.setdefault(parent_id, []).append(run)
 
-    def node(run: AgentRun) -> dict:
+    def node(run: AgentRun, path: frozenset[str]) -> dict:
         return {
             "id": run.id,
             "agent_id": run.agent_id,
@@ -223,10 +253,14 @@ async def run_tree(run_id: str, db: Session = Depends(get_db)):
             "depth": (run.context or {}).get("depth", 0),
             "metrics": dict(run.metrics or {}),
             "error": run.error,
-            "children": [node(child) for child in children.get(run.id, [])],
+            "children": [
+                node(child, path | {run.id})
+                for child in children.get(run.id, [])
+                if child.id not in path and child.id != run.id
+            ],
         }
 
-    return node(root)
+    return node(root, frozenset())
 
 
 @router.post("/runs/{run_id}/cancel")
@@ -245,12 +279,15 @@ async def cancel_run(run_id: str, db: Session = Depends(get_db)):
 
 
 @router.get("/approvals", response_model=list[ApprovalOut])
-async def pending_approvals(db: Session = Depends(get_db)):
+async def pending_approvals(
+    limit: int = Query(default=100, ge=1, le=500), db: Session = Depends(get_db)
+):
     approvals = list(
         db.scalars(
             select(ApprovalRequest)
             .where(ApprovalRequest.status == "pending")
             .order_by(ApprovalRequest.created_at.desc())
+            .limit(limit)
         )
     )
     return [ApprovalOut.model_validate(approval) for approval in approvals]

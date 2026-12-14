@@ -1,5 +1,59 @@
 # NEXUS AI — Test Report
 
+## 0.4.0 Universal Model Hub addendum — 2026-12-14
+
+| Check | Result |
+|---|---|
+| Backend `ruff check app tests migrations` | ✅ All checks passed |
+| Backend `pytest` | ✅ **175 passed, 8 skipped, 0 failed** (+22 hub tests in `tests/test_model_hub.py`, incl. agent-loop-on-gateway ledger tests) |
+| Frontend `tsc --noEmit` | ✅ |
+| Frontend unit tests (Vitest) | ✅ **13 passed** |
+| Frontend production build | ✅ (Model Hub page is a separate lazy chunk; pre-existing vendor-chunk warning unchanged) |
+
+The 19 hub tests cover: pricing honesty (missing prices are never classified free); router privacy/vision/free-only filters, benchmark-evidence ranking and pre-transmission budget refusal; error classification incl. `Retry-After`; circuit-breaker open/recover; stream fallback only before the first chunk; gateway ledger entries, refusal to duplicate an ambiguous possibly-billed paid request (`failed_possible_billing`), and safe local→cloud fallback; council synthesis preserving disagreements plus budget refusal; benchmark result persistence; capability-filtered tool conversion; local-engine probing against a loopback HTTP server; the native Anthropic adapter against a fake Anthropic HTTP server; and the `/api/hub/*` endpoints.
+
+Hub verification uses fake adapters and loopback HTTP servers only — no real provider credentials exist in this environment, so live cloud validation remains pending. See `docs/MILESTONE_0.4.0_HUB.md` for the implemented-vs-deferred inventory.
+
+## 0.4.0 audit-remediation addendum — 2026-12-14
+
+Build: `0.4.0` (+ unreleased audit fixes). Environment: Windows 11, Python 3.14.6
+throwaway venv built from `services/api/requirements.lock`, Node 24.22.1.
+
+| Check | Result |
+|---|---|
+| Backend `ruff check app tests migrations` | ✅ All checks passed |
+| Backend `pytest` | ✅ **153 passed, 8 skipped, 0 failed** (skips = live Ollama/cloud/GitHub/ComputerUse gates; includes the optimisation pass and the agent-intelligence tests: verification gate, repeat-failure breaker, memory ranking, stack/git detection) |
+| Frontend `tsc --noEmit` (typecheck) | ✅ |
+| Frontend unit/component tests (Vitest) | ✅ **13 passed** (6 lib + 5 component + 2 hook tests; the `usePolling` test fails against the pre-fix hook) |
+| Frontend production build (`vite build`) | ✅ (pre-existing >500 kB vendor-chunk warning) |
+| `npm audit --omit=dev` / `pip-audit -r requirements.lock` | ✅ 0 known vulnerabilities |
+| CI workflow YAML syntax | ✅ parses (both `.github/workflows/*.yml`) |
+
+Audit findings fixed and covered by the new tests above:
+
+- **Workflow command nodes** (`workflow_engine.py`): a non-zero exit now fails the
+  node and the run instead of reporting `completed`;
+  `test_workflow_failing_command_node_fails_the_run` covers it. This also fixed
+  the previously failing `test_workflow_loop_node_repeats_body` (now uses
+  `sys.executable` instead of a bare `python` from PATH). Workflow commands no
+  longer inherit `NEXUS_API_TOKEN`.
+- **Database migrations** (`database.py`): a failed migration is logged at ERROR,
+  additively repaired, and the live schema (tables **and** columns) is verified
+  against the models; startup aborts loudly if incomplete instead of silently
+  running on drifted tables. Pre-Alembic DBs are stamped at head only when the
+  repaired schema is complete. Covered by 3 tests in `test_migrations.py`.
+- Documentation reconciled with 0.4.0 (`README.md`, `IMPLEMENTATION_STATUS.md`,
+  `SECURITY.md`, `CHANGELOG.md`, backend package version).
+
+Not re-executed in this addendum (unchanged from the 0.2.0 report below):
+Playwright E2E (9 tests), packaged-installer smoke, live Ollama/cloud/GitHub.
+Still outstanding: a GitHub Actions run (no git remote configured), code
+signing, and a clean-machine Windows install of the 0.4.0 installer.
+
+---
+
+## Archive — 0.2.0 validation report (2026-12-13/14)
+
 Date: 2026-12-13 (Windows final validation: 2026-12-14, see `docs/RELEASE_VALIDATION_0.2.0.md`)
 Build: `0.2.0`
 

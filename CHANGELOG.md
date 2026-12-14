@@ -2,6 +2,48 @@
 
 All notable changes to NEXUS AI are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses semantic versioning.
 
+## [Unreleased]
+
+### Added
+
+- Universal Model Hub (0.4.0): unified provider gateway with honest pricing classification (missing prices stay `unknown`, never free), Smart Router (capability/privacy/budget filters, measured latency + benchmark evidence), billing-honest fallback with circuit breakers (ambiguous paid requests are never blindly duplicated; pre-transmission rejections are labelled `not_transmitted` in the new usage ledger), multi-model council and pipelines, a local benchmark harness whose results feed routing, a unified tool registry with per-model schema conversion, 9 new provider presets (native Anthropic adapter; Mistral, Cerebras, Fireworks, Qwen, GitHub Models, Hugging Face, LocalAI, vLLM, Jan), local-engine probing, tabbed Model Hub UI at `/hub`, and `/route /fallback /compare /ensemble /council /benchmark /usage /cost /budget /quota /integrations /privacy` slash commands. Google integration is identity-status only (no mailbox access) and honestly reports `not_configured` without an OAuth client id. The agent executor's model calls now also go through the gateway (tool-schema passthrough, per-iteration ledger entries `agent:{run_id}:{iteration}`, pre-transmission budget checks; `auto[:profile]` runs re-rank per iteration so fallback works mid-run). Details: `docs/MILESTONE_0.4.0_HUB.md`.
+
+### Fixed
+
+- Release validation (0.4.0): rebuilt the packaged backend and NSIS installer (`NEXUS-AI-Setup-0.4.0.exe`) and smoke-tested them locally — packaged backend applies the Model Hub migration on a fresh data dir and the installed app launches cleanly with no orphan backend. Fixed two smoke-harness bugs found thereby: the installed-app smoke script/CI no longer pass `--disable-gpu` (rejected by current Electron) and now clear a leaked `ELECTRON_RUN_AS_NODE` that made the app exit silently as plain Node. Evidence: `docs/RELEASE_VALIDATION_0.4.0.md`.
+- Workflow `command` nodes now fail the node (and the run) when the command exits non-zero, instead of reporting the workflow as `completed` (multi-agent command nodes already behaved this way). Workflow commands also no longer inherit `NEXUS_API_TOKEN` from the environment.
+- Database startup no longer falls back silently when an Alembic migration fails: additive repair is attempted, the live schema is verified against the models (tables + columns), and startup aborts loudly if the schema is incomplete. Pre-Alembic databases are stamped at head only once their schema is verified complete.
+- Subprocess timeouts in workflows, multi-agent commands, git, Computer Use, and the browser runner now kill the whole process tree (shared `services/processes.py`) instead of leaving orphaned grandchildren running after a timeout.
+- Negative/zero `limit` parameters on list endpoints are now rejected (422) instead of reaching SQLite as `LIMIT -1` (unlimited); session/run-event/audit/activity lists and the dashboard active-runs query are bounded.
+- `GET /api/agents/runs/{id}/tree` now walks descendants level-by-level instead of loading every agent run, and survives corrupt parent cycles.
+- `usePolling` no longer multiplies polling loops on visibility changes, and `useApi` ignores stale responses after the path changes.
+- Agent intelligence loop: identical tool calls that fail twice are blocked with an explanation instead of burning iterations (event `repeated_call_blocked`); a run that edited files cannot finish until a verification step ran since the last edit (bounded reminders, event `verification_reminder`); failed tool results carry an in-payload hint to diagnose rather than repeat.
+- Agent prompt/context: explicit plan→inspect→act→verify→report operating rules; project stack and git branch detected into the prompt; project memories ranked by relevance to the goal instead of recency alone; history loading bounded to the most recent 400 messages (orphan tool results at the slice boundary dropped).
+
+### Documentation
+
+- Reconciled stale 0.2.0-era status text (`README.md` banner, `IMPLEMENTATION_STATUS.md`, `SECURITY.md` known-gaps, backend package version) with the implemented 0.3.0/0.4.0 feature set.
+
+## [0.4.0] — 2026-12-14
+
+### Added
+
+- Persistent multi-agent engine: SQLite-backed runs/tasks, restart recovery, pause/resume, bounded retries with idempotency keys, checkpoints.
+- Agent Capability Registry: 13 live-computed capabilities; unfulfillable multi-agent assignments are rejected up front.
+- Windows Computer Use: permission-gated (`allow_computer_use`, default off) UIA window inspection, allowlisted+confirmed app launch, input, screenshots, persisted emergency stop, full audit.
+- Production browser runtime (playwright-core + Chromium) provisioning and honest availability detection.
+- GitHub writes (create issue/PR, comment) via single-use prepare/execute approvals; PR check-runs; local branch creation.
+- Workflow loop node (capped), resume that skips completed nodes, interrupted-run recovery.
+- Integrated Mission Monitor over multi-agent, workflow, and agent missions.
+
+## [0.3.0] — 2026-12-14
+
+### Added
+
+- GitHub Intelligence: repository overview, worktrees, issues/PRs via REST, deterministic PR review findings.
+- Browser Automation: SSRF-guarded fetch/inspection and headless-Chromium runs (goto/click/fill/snapshot/assert/screenshot).
+- Advanced multi-agent: dependency-graph execution with parallel levels, blackboard sharing, failure policies, optional synthesizer.
+
 ## [0.2.0] — 2026-12-13
 
 ### Added

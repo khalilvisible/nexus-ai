@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import asyncio
 import mimetypes
 import shutil
 import subprocess
@@ -260,16 +261,20 @@ async def git_info(project_id: str, db: Session = Depends(get_db)):
         except (OSError, subprocess.SubprocessError) as exc:
             return str(exc)
 
-    return {
-        "initialized": True,
-        "branch": run("rev-parse", "--abbrev-ref", "HEAD"),
-        "status": run("status", "--porcelain=v1", "-b"),
-        "diff": run("diff", "--stat"),
-        "log": [
-            line
-            for line in run(
-                "log", "-n", "30", "--pretty=format:%h\x1f%an\x1f%ad\x1f%s", "--date=short"
-            ).splitlines()
-            if line
-        ],
-    }
+    def collect() -> dict:
+        return {
+            "initialized": True,
+            "branch": run("rev-parse", "--abbrev-ref", "HEAD"),
+            "status": run("status", "--porcelain=v1", "-b"),
+            "diff": run("diff", "--stat"),
+            "log": [
+                line
+                for line in run(
+                    "log", "-n", "30", "--pretty=format:%h\x1f%an\x1f%ad\x1f%s", "--date=short"
+                ).splitlines()
+                if line
+            ],
+        }
+
+    # Four git subprocesses (up to 15s each): keep them off the event loop.
+    return await asyncio.to_thread(collect)

@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import asyncio
 import platform
 import shutil
 import subprocess
@@ -7,7 +8,7 @@ import time
 from typing import Any
 
 import psutil
-from fastapi import APIRouter
+from fastapi import APIRouter, Query
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
@@ -137,7 +138,10 @@ async def system_info():
             "percent": round((disk.total - disk.free) / disk.total * 100, 1),
         },
         "gpu": _gpu_info(),
-        "tools": _tool_versions(),
+        # _tool_versions shells out to up to 8 binaries (5s timeout each,
+        # cold cache): run it off the event loop so a slow/missing tool
+        # can never stall every other request.
+        "tools": await asyncio.to_thread(_tool_versions),
     }
 
 
@@ -153,6 +157,7 @@ async def dashboard():
                 select(AgentRun)
                 .where(AgentRun.status.in_(["queued", "running", "waiting_approval"]))
                 .order_by(AgentRun.created_at.desc())
+                .limit(50)
             )
         )
         recent_events = list(
@@ -282,11 +287,11 @@ async def update_settings(payload: dict[str, Any]):
 
 
 @router.get("/audit")
-async def audit_logs(limit: int = 100):
+async def audit_logs(limit: int = Query(default=100, ge=1, le=500)):
     with SessionLocal() as db:
         events = list(
             db.scalars(
-                select(AuditEvent).order_by(AuditEvent.created_at.desc()).limit(min(limit, 500))
+                select(AuditEvent).order_by(AuditEvent.created_at.desc()).limit(limit)
             )
         )
         return [
@@ -303,10 +308,10 @@ async def audit_logs(limit: int = 100):
 
 
 @router.get("/activity")
-async def activity(limit: int = 50):
+async def activity(limit: int = Query(default=50, ge=1, le=200)):
     with SessionLocal() as db:
         events = list(
-            db.scalars(select(RunEvent).order_by(RunEvent.created_at.desc()).limit(min(limit, 200)))
+            db.scalars(select(RunEvent).order_by(RunEvent.created_at.desc()).limit(limit))
         )
         return [
             {

@@ -309,6 +309,7 @@ export function ChatPage() {
         if (result.open === "agents") navigate("/agents");
         if (result.open === "settings") navigate("/settings");
         if (result.open === "workflows") navigate("/workflows");
+        if (result.open === "hub") navigate("/hub");
       } catch (err) {
         toast(err instanceof Error ? err.message : "Command failed", "error");
       } finally {

@@ -65,6 +65,26 @@ def _alembic_ini() -> Path | None:
     return None
 
 
+def _schema_is_complete() -> bool:
+    """True when every model table and column exists in the live database.
+
+    ``create_all`` only ever *adds* missing tables/indexes; it cannot add a
+    column to an existing table or drop/rename one. Comparing the live
+    schema against the models is therefore the only way to know whether
+    the additive repair below actually produced a usable schema instead
+    of silently running against drifted tables.
+    """
+    inspector = inspect(engine)
+    live_tables = set(inspector.get_table_names())
+    for table_name, table in Base.metadata.tables.items():
+        if table_name not in live_tables:
+            return False
+        live_columns = {column["name"] for column in inspector.get_columns(table_name)}
+        if not {column.name for column in table.columns} <= live_columns:
+            return False
+    return True
+
+
 def init_db() -> None:
     from . import models  # noqa: F401
 
@@ -90,12 +110,37 @@ def init_db() -> None:
             if tables & app_tables:
                 # Pre-Alembic database: keep every row, fill any missing
                 # table/index, then stamp it at head so future migrations apply.
+                # create_all cannot add columns to existing tables, so only
+                # stamp when the repaired schema really matches the models;
+                # otherwise leave the DB unstamped and fail loudly below
+                # instead of pretending it is at head.
                 _create_all_and_indexes()
+                if not _schema_is_complete():
+                    raise RuntimeError(
+                        "Pre-Alembic database schema does not match the current "
+                        "models (missing columns create_all cannot add); "
+                        "refusing to stamp it at head"
+                    )
                 command.stamp(config, "head")
             else:
                 command.upgrade(config, "head")
         else:
             command.upgrade(config, "head")
-    except Exception:  # noqa: BLE001 - startup must never fail on migration plumbing
-        logger.exception("Database migration failed; falling back to create_all")
+    except Exception as exc:  # noqa: BLE001 - see handling below
+        # Additive repair only, never a silent success: log the migration
+        # failure at ERROR (visible in Diagnostics), repair missing
+        # tables/indexes, then verify the live schema really matches the
+        # models. If it does not, startup fails with a clear error rather
+        # than running against drifted tables.
+        logger.exception("Database migration failed; attempting additive repair")
         _create_all_and_indexes()
+        if not _schema_is_complete():
+            raise RuntimeError(
+                "Database migration failed and the schema is incomplete "
+                "(missing tables/columns); startup aborted instead of "
+                "running on a drifted schema"
+            ) from exc
+        logger.error(
+            "Database schema is complete after additive repair, but the "
+            "migration itself failed; check the log above"
+        )

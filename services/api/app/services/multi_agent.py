@@ -24,6 +24,7 @@ from __future__ import annotations
 
 import asyncio
 import json
+import os
 import time
 import uuid
 from collections.abc import Awaitable, Callable
@@ -40,6 +41,7 @@ from ..models import Session as ChatSession
 from .agent_executor import agent_manager
 from .events import event_bus
 from .permissions import classify_command, load_permissions
+from .processes import communicate_with_timeout
 
 Runner = Callable[[dict[str, Any], dict[str, Any], dict[str, Any]], Awaitable[Any]]
 
@@ -838,8 +840,9 @@ class MultiAgentOrchestrator:
         process = await asyncio.create_subprocess_shell(
             command, cwd=str(cwd),
             stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.STDOUT,
+            start_new_session=os.name != "nt",
         )
-        stdout, _ = await asyncio.wait_for(process.communicate(), timeout=120)
+        stdout, _ = await communicate_with_timeout(process, 120)
         output = stdout.decode("utf-8", errors="replace")[:20000]
         if process.returncode != 0:
             raise MultiAgentError(f"Command exited {process.returncode}: {output[:1000]}")

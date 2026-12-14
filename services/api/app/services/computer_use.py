@@ -28,6 +28,7 @@ from sqlalchemy.orm import Session
 from ..models import AppSetting
 from .audit import record_audit
 from .permissions import load_permissions
+from .processes import communicate_with_timeout
 
 _EMERGENCY_STOP_KEY = "computer_use_emergency_stop"
 _ALLOWED_APPS_KEY = "computer_use_allowed_apps"
@@ -118,7 +119,7 @@ async def _run_powershell(script: str, *, timeout: float = 30.0) -> str:
             "powershell", "-NoProfile", "-NonInteractive", "-Command", script,
             stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.PIPE,
         )
-        stdout, stderr = await asyncio.wait_for(process.communicate(), timeout=timeout)
+        stdout, stderr = await communicate_with_timeout(process, timeout)
     except TimeoutError:
         raise ComputerUseError(f"PowerShell action timed out after {timeout:.0f}s") from None
     except OSError as exc:

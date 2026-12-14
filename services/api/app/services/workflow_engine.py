@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import asyncio
+import os
 import time
 from datetime import UTC, datetime
 from pathlib import Path
@@ -19,6 +20,7 @@ from ..models import Session as ChatSession
 from .agent_executor import agent_manager
 from .path_guard import PathGuard
 from .permissions import classify_command, load_permissions
+from .processes import communicate_with_timeout
 
 
 class WorkflowManager:
@@ -390,17 +392,32 @@ class WorkflowManager:
         )
         cwd = Path(project.path) if project else settings.data_dir / "projects" / "scratch"
         cwd.mkdir(parents=True, exist_ok=True)
+        # Never leak the API session token to workflow commands (same rule
+        # as the agent tool runner in tools.py).
+        env = os.environ.copy()
+        env.pop("NEXUS_API_TOKEN", None)
         process = await asyncio.create_subprocess_shell(
             command,
             cwd=str(cwd),
             stdout=asyncio.subprocess.PIPE,
             stderr=asyncio.subprocess.STDOUT,
+            env=env,
+            start_new_session=os.name != "nt",
         )
-        stdout, _ = await asyncio.wait_for(process.communicate(), timeout=120)
+        stdout, _ = await communicate_with_timeout(process, 120)
+        output = stdout.decode("utf-8", errors="replace")[:20000]
+        if process.returncode != 0:
+            # A failed command fails the node (and the run): silently
+            # continuing used to mark workflows "completed" when their
+            # commands had not actually run. Mirrors the multi-agent
+            # command runner. Raises -> node state "failed" + run "failed".
+            raise RuntimeError(
+                f"Command exited {process.returncode}: {output[:1000]}"
+            )
         return {
             "command": command,
             "exit_code": process.returncode,
-            "output": stdout.decode("utf-8", errors="replace")[:20000],
+            "output": output,
         }
 
     async def _filesystem_node(

@@ -168,6 +168,63 @@ BUILTIN_COMMANDS: list[CommandOut] = [
         category="Models",
         args="<task>",
     ),
+    CommandOut(
+        name="/route",
+        description="Show the Smart Router's ranked models for a task",
+        category="Models",
+        args="<task>",
+    ),
+    CommandOut(
+        name="/fallback",
+        description="Show provider circuit-breaker / fallback health",
+        category="Models",
+    ),
+    CommandOut(
+        name="/compare",
+        description="Open Model Hub comparison (Council)",
+        category="Models",
+    ),
+    CommandOut(
+        name="/ensemble",
+        description="Run a multi-model pipeline (plan → implement → review) on a task",
+        category="Models",
+        args="<task>",
+    ),
+    CommandOut(
+        name="/council",
+        description="Ask several models one question and synthesize a consensus",
+        category="Models",
+        args="<question>",
+    ),
+    CommandOut(
+        name="/benchmark",
+        description="Benchmark a model (measured latency/success)",
+        category="Models",
+        args="<model-id> [profile]",
+    ),
+    CommandOut(
+        name="/usage", description="Show model usage ledger summary", category="Models"
+    ),
+    CommandOut(
+        name="/cost", description="Show estimated model spend", category="Models"
+    ),
+    CommandOut(
+        name="/budget",
+        description="Show or set daily/monthly USD budgets",
+        category="Models",
+        args="[daily_usd monthly_usd]",
+    ),
+    CommandOut(name="/quota", description="Show quota/budget status", category="Models"),
+    CommandOut(
+        name="/integrations",
+        description="Show provider and Google account integration status",
+        category="Models",
+    ),
+    CommandOut(
+        name="/privacy",
+        description="Show routing privacy policies",
+        category="Security",
+    ),
     CommandOut(name="/skills", description="Browse installed skills", category="Extensions"),
     CommandOut(name="/mcp", description="Open MCP server management", category="Extensions"),
     CommandOut(name="/tools", description="List tools available to agents", category="Extensions"),
@@ -440,6 +497,141 @@ async def execute_command(payload: CommandExecuteRequest, db: Session = Depends(
             f"**Smart router** selected `{decision['model'].display_name}` with score {decision['score']}.\n\n"
             + "\n".join(f"- {reason}" for reason in decision["rationale"]),
             metadata={"model_id": decision["model"].id, "rationale": decision["rationale"]},
+        )
+
+    if name == "/route":
+        from ..services.router import TaskSpec, rank_models
+
+        ranked = rank_models(db, "auto", TaskSpec(need_tools=True, prompt_hint=args))
+        if not ranked:
+            return _result("No model currently satisfies the routing requirements.", open="hub")
+        lines = [
+            f"{index}. `{entry['model'].display_name}` (score {entry['score']}) — "
+            f"{entry['pricing']['category']}"
+            for index, entry in enumerate(ranked[:5], start=1)
+        ]
+        return _result("**Smart Router ranking** (tools required)\n" + "\n".join(lines), open="hub")
+
+    if name == "/fallback":
+        from ..services.fallback import circuit_breakers
+
+        snapshot = circuit_breakers.snapshot()
+        if not snapshot:
+            return _result("No provider has recorded failures yet; all circuits closed.", open="hub")
+        lines = [
+            f"- `{provider_id}`: {'OPEN (cooling down)' if state['open'] else 'closed'} "
+            f"(failures={state['failures']})"
+            for provider_id, state in snapshot.items()
+        ]
+        return _result("**Fallback / circuit health**\n" + "\n".join(lines), open="hub")
+
+    if name in {"/compare", "/ensemble", "/council"}:
+        if name == "/compare":
+            return _result("Open **Model Hub → Council** to compare models side by side.", open="hub")
+        if not args:
+            return _result(f"Usage: `{name} <task-or-question>`")
+        from ..services.council import run_council, run_pipeline
+        from ..services.router import TaskSpec, rank_models
+
+        if name == "/ensemble":
+            steps = [
+                {"role": "plan", "instruction": "Plan this task concisely, step by step."},
+                {"role": "implement", "instruction": "Implement the plan from the previous step."},
+                {"role": "review", "instruction": "Review the previous output for correctness and gaps; give the final corrected version."},
+            ]
+            outcome = await run_pipeline(db, steps=steps, input_text=args, project_id=project.id if project else None)
+            return _result(
+                f"**Ensemble pipeline result**\n\n{outcome['final'][:6000]}",
+                open="hub",
+                metadata={"artifacts": outcome["artifacts"]},
+            )
+        ranked = rank_models(db, "auto", TaskSpec(need_tools=False))
+        model_ids = [entry["model"].id for entry in ranked[:3]]
+        if not model_ids:
+            return _result("No available models for a council. Run /discover first.", open="hub")
+        outcome = await run_council(db, question=args, model_ids=model_ids)
+        synthesis = outcome["synthesis"]
+        body = synthesis.get("final") or synthesis.get("unavailable_reason") or "No synthesis available."
+        return _result(
+            f"**Model Council** ({len(outcome['models_used'])} answered)\n\n{body[:6000]}",
+            open="hub",
+            metadata={"answers": outcome["answers"], "synthesis": synthesis},
+        )
+
+    if name == "/benchmark":
+        from ..services.benchmarks import run_benchmark
+
+        parts = args.split()
+        if not parts:
+            return _result("Usage: `/benchmark <model-id> [quick|coding|reasoning|full]`")
+        try:
+            report = await run_benchmark(db, parts[0], parts[1] if len(parts) > 1 else "quick")
+        except LookupError as exc:
+            raise HTTPException(404, str(exc)) from exc
+        except ValueError as exc:
+            raise HTTPException(400, str(exc)) from exc
+        lines = [
+            f"- {task['task']}: {'pass' if task['passed'] else 'fail'} ({task['latency_ms']} ms)"
+            for task in report["tasks"]
+        ]
+        return _result(
+            f"**Benchmark** `{parts[0]}` score {report['score']} "
+            f"({report['passed']}/{report['attempted']} passed)\n" + "\n".join(lines),
+            open="hub",
+        )
+
+    if name in {"/usage", "/cost", "/quota"}:
+        from ..services.gateway import summarize_usage
+        from ..services.router import load_router_prefs
+
+        summary = summarize_usage(db)
+        prefs = load_router_prefs(db)
+        body = (
+            f"**Usage** — {summary['entries']} attempts, "
+            f"{summary['input_tokens']} in / {summary['output_tokens']} out tokens\n"
+            f"Estimated spend: ${summary['estimated_spend_usd']:.4f} "
+            f"(succeeded calls with unknown cost: {summary['unknown_cost_calls']})\n"
+            f"Budgets — daily: {prefs['daily_budget_usd']}, monthly: {prefs['monthly_budget_usd']}"
+        )
+        return _result(body, open="hub")
+
+    if name == "/budget":
+        from ..services.router import load_router_prefs, save_router_prefs
+
+        parts = args.split()
+        if parts:
+            try:
+                daily = float(parts[0]) if parts[0] != "-" else None
+                monthly = float(parts[1]) if len(parts) > 1 and parts[1] != "-" else None
+            except ValueError:
+                return _result("Usage: `/budget [daily_usd monthly_usd]` (use `-` to clear one)")
+            prefs = save_router_prefs(
+                db,
+                {"provider_priority": load_router_prefs(db)["provider_priority"], "daily_budget_usd": daily, "monthly_budget_usd": monthly},
+            )
+        else:
+            prefs = load_router_prefs(db)
+        return _result(
+            f"Budgets — daily: {prefs['daily_budget_usd']}, monthly: {prefs['monthly_budget_usd']} USD",
+            open="hub",
+        )
+
+    if name == "/integrations":
+        from ..services.gmail_integration import gmail_status
+
+        status = gmail_status()
+        return _result(
+            f"**Integrations**\n- Google account: {status['state']} (Gmail is never scanned; "
+            "providers connect only via their own APIs)\n- Providers: see Model Hub → Overview",
+            open="hub",
+        )
+
+    if name == "/privacy":
+        return _result(
+            "**Routing privacy policies**: `local_only`, `cloud_allowed`, `local_first`, "
+            "`selected_providers`, `no_external`. Enforced by the Smart Router before any "
+            "transmission; secret redaction is available per request.",
+            open="hub",
         )
 
     if name == "/agents":

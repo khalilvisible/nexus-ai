@@ -7,6 +7,7 @@ import {
   Gamepad2,
   LayoutDashboard,
   MessageSquare,
+  Network,
   Plus,
   Radar,
   Settings,
@@ -27,6 +28,7 @@ const navigation = [
   { to: "/agents", label: "Agent Monitor", icon: Bot },
   { to: "/workflows", label: "Workflows", icon: Workflow },
   { to: "/intelligence", label: "Intelligence", icon: Radar },
+  { to: "/hub", label: "Model Hub", icon: Network },
   { to: "/skills", label: "Skills", icon: Sparkles },
   { to: "/terminal", label: "Terminal", icon: TerminalSquare },
 ];

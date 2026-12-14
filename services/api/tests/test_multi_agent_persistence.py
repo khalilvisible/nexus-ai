@@ -8,6 +8,7 @@ the way a process kill would leave rows behind.
 from __future__ import annotations
 
 import asyncio
+import sys
 import time
 from pathlib import Path
 
@@ -286,7 +287,7 @@ def test_workflow_loop_node_repeats_body(client, db, tmp_path: Path):
             "nodes": [
                 {"id": "start", "type": "start", "config": {}},
                 {"id": "loop1", "type": "loop", "config": {"times": 3}},
-                {"id": "bump", "type": "command", "config": {"command": "python bump.py"}},
+                {"id": "bump", "type": "command", "config": {"command": f'"{sys.executable}" bump.py'}},
                 {"id": "end", "type": "end", "config": {}},
             ],
             "edges": [

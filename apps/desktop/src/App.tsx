@@ -38,6 +38,9 @@ const WorkflowsPage = lazy(() =>
 const IntelligencePage = lazy(() =>
   import("./pages/IntelligencePage").then((module) => ({ default: module.IntelligencePage }))
 );
+const ModelHubPage = lazy(() =>
+  import("./pages/ModelHubPage").then((module) => ({ default: module.ModelHubPage }))
+);
 
 function RouteFallback() {
   return (
@@ -60,6 +63,7 @@ export function App() {
           <Route path="agents" element={<AgentsPage />} />
           <Route path="workflows" element={<WorkflowsPage />} />
           <Route path="intelligence" element={<IntelligencePage />} />
+          <Route path="hub" element={<ModelHubPage />} />
           <Route path="skills" element={<SkillsPage />} />
           <Route path="terminal" element={<TerminalPage />} />
           <Route path="settings" element={<SettingsPage />} />
