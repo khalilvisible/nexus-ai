@@ -1,10 +1,10 @@
 {
   "name": "@nexus/api",
-  "version": "0.4.0",
+  "version": "0.4.1",
   "private": true,
   "scripts": {
     "dev": "python -m uvicorn app.main:app --host 127.0.0.1 --port 8765 --reload",
     "start": "python -m uvicorn app.main:app --host 127.0.0.1 --port 8765",
-    "test": "python3 -m pytest -q"
+    "test": "python -m pytest -q"
   }
 }

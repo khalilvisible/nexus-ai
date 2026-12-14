@@ -4,6 +4,7 @@ const fs = require("node:fs");
 const net = require("node:net");
 const { spawn } = require("node:child_process");
 const crypto = require("node:crypto");
+const { resolvePythonCommand } = require("./python-resolve.cjs");
 
 const DEV_URL = process.env.VITE_DEV_SERVER_URL || "";
 const isPackaged = app.isPackaged;
@@ -36,11 +37,11 @@ function resolveBackendExecutable() {
   return path.join(process.resourcesPath, "backend", executable);
 }
 
+// Dev-mode only (packaged builds spawn the bundled nexus-api binary):
+// probe py/python/python3 because bare `python` on Windows is often the
+// Microsoft Store stub. See python-resolve.cjs.
 function resolvePython() {
-  return (
-    process.env.NEXUS_PYTHON ||
-    (process.platform === "win32" ? "python" : "python3")
-  );
+  return resolvePythonCommand();
 }
 
 function resolveStaticDir() {
@@ -260,9 +261,10 @@ function spawnBackendOnce() {
     });
   } else {
     const apiDirectory = path.resolve(__dirname, "../../services/api");
+    const python = resolvePython();
     backendProcess = spawn(
-      resolvePython(),
-      ["-m", "uvicorn", "app.main:app", "--host", "127.0.0.1", "--port", String(apiPort)],
+      python.command,
+      [...python.args, "-m", "uvicorn", "app.main:app", "--host", "127.0.0.1", "--port", String(apiPort)],
       {
         cwd: apiDirectory,
         env,

@@ -16,7 +16,7 @@ Use Node.js 20.19+ (the repository pins 22 in `.nvmrc`) and Python 3.11+.
 
 1. Run `npm run typecheck`.
 2. Run `npm run test:ui`.
-3. Run `cd services/api && ruff check app tests && python3 -m pytest -q`.
+3. Run `cd services/api && ruff check app tests && python -m pytest -q` (use `python` on Windows too — `python3` is not created by the Windows installer).
 4. Run `npm run build` if you changed renderer code.
 5. Update the relevant documentation:
    - `IMPLEMENTATION_STATUS.md` for feature status

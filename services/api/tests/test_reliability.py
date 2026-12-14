@@ -130,3 +130,46 @@ def test_tool_versions_are_cached_between_dashboard_polls(monkeypatch):
     assert first == second
     assert len(calls) == len(first)
     assert all(value == "version 1.2.3" for value in first.values())
+
+
+def test_python_version_skips_broken_stub_candidate(monkeypatch):
+    # Regression: on Windows the first candidate may be the Microsoft
+    # Store stub (present on PATH but exits non-zero). _python_version
+    # must move on to the next candidate (py launcher) instead of
+    # reporting a false negative or "installed".
+    import subprocess
+    import sys
+
+    from app.routers import system
+
+    monkeypatch.setattr(sys, "platform", "win32")
+    monkeypatch.setattr(system.shutil, "which", lambda name: f"C:/stub/{name}.exe")
+    calls: list[list[str]] = []
+
+    def fake_check_output(command, **kwargs):
+        calls.append(list(command))
+        if command[0] == "python":
+            raise subprocess.CalledProcessError(49, command)
+        return "Python 3.14.6"
+
+    monkeypatch.setattr(system.subprocess, "check_output", fake_check_output)
+    assert system._python_version() == "Python 3.14.6"
+    assert calls == [["python", "--version"], ["py", "-3", "--version"]]
+
+
+def test_npm_command_uses_cmd_shim_on_windows_without_node_modules(monkeypatch, tmp_path):
+    # Regression: bare `npm` is a .cmd shim on Windows and cannot be
+    # spawned directly; detection must route through cmd.exe (or the
+    # npm CLI entry point via node) instead of degrading to "installed".
+    import sys
+
+    from app.routers import system
+
+    monkeypatch.setattr(sys, "platform", "win32")
+    monkeypatch.setattr(
+        system.shutil,
+        "which",
+        lambda name: "C:/nodejs/npm.cmd" if name == "npm.cmd" else name,
+    )
+    fake_node = str(tmp_path / "node.exe")  # no node_modules/npm next to it
+    assert system._npm_command(fake_node) == ["cmd", "/c", "C:/nodejs/npm.cmd", "--version"]

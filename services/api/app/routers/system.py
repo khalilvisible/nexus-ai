@@ -4,7 +4,9 @@ import asyncio
 import platform
 import shutil
 import subprocess
+import sys
 import time
+from pathlib import Path
 from typing import Any
 
 import psutil
@@ -56,6 +58,56 @@ _TOOL_VERSIONS_AT = 0.0
 _TOOL_VERSIONS_TTL = 300.0
 
 
+def _python_version() -> str | None:
+    """Probe Python interpreters in platform order.
+
+    ``python3`` does not exist on a stock Windows install, and bare
+    ``python`` is often the Microsoft Store stub (exits non-zero), so a
+    single hard-coded name reports a false "not installed" (or a bogus
+    "installed") there. Try each candidate and keep the first that
+    actually answers ``--version`` with exit code 0.
+    """
+    if sys.platform == "win32":
+        candidates = [["python"], ["py", "-3"], ["python3"]]
+    else:
+        candidates = [["python3"], ["python"]]
+    for prefix in candidates:
+        if not shutil.which(prefix[0]):
+            continue
+        try:
+            output = subprocess.check_output(
+                [*prefix, "--version"],
+                stderr=subprocess.STDOUT,
+                text=True,
+                timeout=5,
+                shell=False,
+            ).strip()
+        except (OSError, subprocess.SubprocessError):
+            continue
+        if output:
+            return output.splitlines()[0][:200]
+    return None
+
+
+def _npm_command(node_binary: str | None) -> list[str]:
+    """Build an invocable npm version command.
+
+    On Windows `npm` is a .cmd shim, which CreateProcess cannot run
+    directly (subprocess raises WinError 2/193 and detection used to
+    degrade to a bare "installed"). Prefer running npm's CLI entry
+    point through Node itself; fall back to ``cmd /c <shim>``.
+    """
+    if node_binary:
+        cli = Path(node_binary).resolve().parent / "node_modules" / "npm" / "bin" / "npm-cli.js"
+        if cli.is_file():
+            return [node_binary, str(cli), "--version"]
+    if sys.platform == "win32":
+        shim = shutil.which("npm.cmd") or shutil.which("npm")
+        if shim:
+            return ["cmd", "/c", shim, "--version"]
+    return ["npm", "--version"]
+
+
 def _tool_versions() -> dict[str, str | None]:
     global _TOOL_VERSIONS, _TOOL_VERSIONS_AT
     if _TOOL_VERSIONS and time.monotonic() - _TOOL_VERSIONS_AT < _TOOL_VERSIONS_TTL:
@@ -64,8 +116,7 @@ def _tool_versions() -> dict[str, str | None]:
     tools = {
         "git": ["git", "--version"],
         "node": [node_binary, "--version"] if node_binary else ["node", "--version"],
-        "npm": ["npm", "--version"],
-        "python": ["python3", "--version"],
+        "npm": _npm_command(node_binary),
         "ollama": ["ollama", "--version"],
         "docker": ["docker", "--version"],
         "godot": ["godot", "--version"],
@@ -87,6 +138,7 @@ def _tool_versions() -> dict[str, str | None]:
             result[name] = output.splitlines()[0][:200]
         except (OSError, subprocess.SubprocessError):
             result[name] = "installed"
+    result["python"] = _python_version()
     _TOOL_VERSIONS = dict(result)
     _TOOL_VERSIONS_AT = time.monotonic()
     return result
