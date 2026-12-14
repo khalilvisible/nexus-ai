@@ -53,6 +53,7 @@ export function AddProviderModal({ onClose }: { onClose: () => void }) {
               <option value="openai_compatible">OpenAI compatible</option>
               <option value="ollama">Ollama</option>
               <option value="gemini">Google Gemini</option>
+              <option value="anthropic">Anthropic (native)</option>
             </select>
           </label>
           <label className="block">

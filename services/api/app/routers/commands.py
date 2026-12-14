@@ -504,7 +504,10 @@ async def execute_command(payload: CommandExecuteRequest, db: Session = Depends(
         )
 
     if name == "/discover":
-        result = await discover_models(db)
+        target = args.split()[0] if args.split() else None
+        if target and not db.get(ProviderConfig, target):
+            raise HTTPException(404, f"Provider not found: {target}")
+        result = await discover_models(db, provider_ids={target} if target else None)
         connected = sum(1 for item in result["providers"] if item["ok"])
         return _result(
             f"Model discovery complete. {connected} provider(s) responded and {len(result['models'])} model(s) are available.",
@@ -799,6 +802,8 @@ async def execute_command(payload: CommandExecuteRequest, db: Session = Depends(
         )
 
     if name == "/context":
+        if not session and args.split():
+            session = _session(db, args.split()[0])
         if not session:
             raise HTTPException(400, "A session is required")
         estimated = estimate_history_tokens(session_messages(db, session.id))
@@ -817,6 +822,8 @@ async def execute_command(payload: CommandExecuteRequest, db: Session = Depends(
         )
 
     if name == "/history":
+        if not session and args.split():
+            session = _session(db, args.split()[0])
         if not session:
             raise HTTPException(400, "A session is required")
         recent = session.messages[-10:]
@@ -826,6 +833,8 @@ async def execute_command(payload: CommandExecuteRequest, db: Session = Depends(
         )
 
     if name == "/compact":
+        if not session and args.split():
+            session = _session(db, args.split()[0])
         if not session:
             raise HTTPException(400, "A session is required")
         if len(session.messages) < 6:

@@ -207,6 +207,50 @@ def test_auth_accepts_any_valid_credential_and_any_bearer_casing(client, monkeyp
         client.cookies.clear()
 
 
+def test_anthropic_provider_kind_accepted_by_api(client):
+    # Regression: native Anthropic adapter + preset existed, but the
+    # ProviderCreate kind Literal excluded "anthropic" (422 on create).
+    try:
+        created = client.post(
+            "/api/providers",
+            json={
+                "id": "qa-anthropic",
+                "name": "QA Anthropic",
+                "kind": "anthropic",
+                "base_url": "https://api.anthropic.com",
+            },
+        )
+        assert created.status_code == 201
+        assert created.json()["kind"] == "anthropic"
+    finally:
+        client.delete("/api/providers/qa-anthropic")
+
+
+def test_discover_unknown_provider_is_honest_404(client):
+    response = client.post(
+        "/api/commands/execute", json={"command": "/discover no-such-provider-qa"}
+    )
+    assert response.status_code == 404
+
+
+def test_context_accepts_session_id_argument(client):
+    created = client.post("/api/sessions", json={"title": "qa-context", "mode": "chat"})
+    assert created.status_code == 201
+    session_id = created.json()["id"]
+    try:
+        response = client.post(
+            "/api/commands/execute", json={"command": f"/context {session_id}"}
+        )
+        assert response.status_code == 200
+        assert "Context" in response.json()["message"]
+        missing = client.post(
+            "/api/commands/execute", json={"command": "/context no-such-session-qa"}
+        )
+        assert missing.status_code == 400
+    finally:
+        client.delete(f"/api/sessions/{session_id}")
+
+
 def test_malformed_mcp_servers_setting_does_not_500(client, db):
     from app.models import AppSetting
 

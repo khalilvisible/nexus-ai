@@ -81,7 +81,7 @@ class SessionOut(ORMModel):
 class ProviderCreate(BaseModel):
     id: str | None = None
     name: str = Field(min_length=1, max_length=120)
-    kind: Literal["ollama", "openai_compatible", "gemini"] = "openai_compatible"
+    kind: Literal["ollama", "openai_compatible", "gemini", "anthropic"] = "openai_compatible"
     base_url: str = Field(min_length=1)
     api_key: str | None = Field(default=None, repr=False)
     enabled: bool = True

@@ -79,7 +79,7 @@ export interface Model {
 export interface Provider {
   id: string;
   name: string;
-  kind: "ollama" | "openai_compatible" | "gemini";
+  kind: "ollama" | "openai_compatible" | "gemini" | "anthropic";
   base_url: string;
   enabled: boolean;
   is_local: boolean;

@@ -1,5 +1,34 @@
 # NEXUS AI — Test Report
 
+## Engineering pass addendum — 2026-12-14 (end-to-end re-verification)
+
+Method: baseline re-measured (218 passed / 73.8% coverage), coverage-guided
+live probes on fresh DBs (every slash command on an empty registry,
+providers CRUD incl. key-leak and cascade checks, skills/computer-use route
+matching, malformed GitHub-token setting, session-delete orphan check,
+real `/screenshot` capture). Three real bugs reproduced, fixed, and covered
+by +3 regression tests: Anthropic provider kind rejected by schema/UI
+(422 on create despite native adapter + preset), `/discover <id>` ignoring
+its argument (silent full discovery), `/context|/history|/compact <id>`
+ignoring the session-id argument.
+
+| Check | Result |
+|---|---|
+| Backend `pytest` | ✅ **221 passed, 8 skipped** (live gates), 0 failed (229 collected) |
+| Backend `ruff check app tests` | ✅ clean |
+| Frontend `tsc --noEmit` | ✅ |
+| Frontend unit tests | ✅ **13 Vitest + 5 node:test passed** |
+| Frontend production build | ✅ |
+| Playwright e2e | ✅ **9 passed, run twice** |
+| Coverage (low spots unchanged, no regressions) | `events` router 37.5%, `mcp_manager` 40.2%, `gemini` 42.7%, `computer_use` 46.7%, `auth` 50.0% |
+
+Probes confirmed (no change needed): providers CRUD honest 409/422/404 and
+no credential material in responses; session delete cascades messages
+(0 orphans); malformed `github_token` setting → `token_configured: false`;
+Hub slash commands answer honestly with no providers/models; skills toggle
+and computer-use frontend calls match backend routes (earlier probe 405s
+here were wrong probe methods, verified against both codebases).
+
 ## Senior QA pass addendum — 2026-12-14
 
 Method: full inventory, coverage-guided probing (72.7% baseline), live
