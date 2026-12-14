@@ -37,6 +37,8 @@ AGENTS = [
             "github_pr_review",
             "browser_fetch",
             "browser_run",
+            "github_write",
+            "computer_use",
             "screenshot",
             "analyze_screenshot"],
         "skills": ["software-development"],
@@ -84,6 +86,7 @@ AGENTS = [
             "github_pr_review",
             "browser_fetch",
             "browser_run",
+            "github_write",
             "screenshot",
             "analyze_screenshot"],
         "skills": ["software-development"],
@@ -112,7 +115,7 @@ AGENTS = [
             "pipelines. Validate scenes and scripts and run available headless checks."
         ),
         "tools": ["list_directory", "read_file", "search_files", "write_file", "run_command",
-            "screenshot",
+            "computer_use", "screenshot",
             "analyze_screenshot"],
         "skills": ["game-development"],
         "permissions": {"command_mode": "safe"},
@@ -129,6 +132,7 @@ AGENTS = [
         "tools": ["list_directory", "read_file", "search_files", "write_file", "run_command",
             "browser_fetch",
             "browser_run",
+            "computer_use",
             "screenshot",
             "analyze_screenshot"],
         "skills": ["software-development"],
@@ -185,7 +189,7 @@ AGENTS = [
             "report passed, failed and skipped checks precisely."
         ),
         "tools": ["list_directory", "read_file", "search_files", "write_file", "run_command",
-            "screenshot",
+            "computer_use", "screenshot",
             "analyze_screenshot"],
         "skills": ["testing"],
         "permissions": {"command_mode": "safe"},
@@ -212,7 +216,7 @@ AGENTS = [
             "You are a build and release engineer. Make minimal reproducible infrastructure changes "
             "and verify the resulting build path."
         ),
-        "tools": ["list_directory", "read_file", "search_files", "write_file", "run_command"],
+        "tools": ["list_directory", "read_file", "search_files", "write_file", "run_command", "github_write"],
         "skills": ["devops"],
         "permissions": {"command_mode": "safe"},
     },

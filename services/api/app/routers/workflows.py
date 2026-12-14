@@ -158,6 +158,23 @@ async def get_run(run_id: str, db: Session = Depends(get_db)):
     return WorkflowRunOut.model_validate(run)
 
 
+@router.post("/runs/{run_id}/resume", response_model=WorkflowRunOut)
+async def resume_run(run_id: str, db: Session = Depends(get_db)):
+    run = db.get(WorkflowRun, run_id)
+    if not run:
+        raise HTTPException(404, "Workflow run not found")
+    if run.status not in {"interrupted", "failed"}:
+        raise HTTPException(409, f"Workflow run in status '{run.status}' cannot be resumed")
+    run.status = "queued"
+    run.error = None
+    db.commit()
+    record_audit(db, "workflow.resume", resource=run_id, details={"node_states": list((run.node_states or {}).keys())})
+    db.close()
+    workflow_manager.start(run_id)
+    with SessionLocal() as fresh:
+        return WorkflowRunOut.model_validate(fresh.get(WorkflowRun, run_id))
+
+
 @router.post("/runs/{run_id}/cancel")
 async def cancel_run(run_id: str, db: Session = Depends(get_db)):
     run = db.get(WorkflowRun, run_id)

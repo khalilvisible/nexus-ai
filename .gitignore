@@ -28,3 +28,7 @@ test-results/
 .ruff_cache/
 *.egg-info/
 services/api/node-runtime/
+
+# Staged browser runtime (playwright-core/Chromium) — built, not committed
+services/api/browser-runtime/*
+!services/api/browser-runtime/.gitkeep

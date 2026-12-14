@@ -39,6 +39,12 @@ NEXUS AI executes model-requested tools on the user's machine. The primary risks
 - Browser fetch/Playwright URLs are validated before use: only http(s), no embedded credentials, 2 MB page cap, manual redirect re-validation (max 5). Private, link-local (including cloud metadata `169.254.169.254`), reserved and multicast targets are always blocked; loopback requires an explicit `allow_local` opt-in (local dev targets).
 - The agent-facing `browser_run` tool is gated by the `allow_browser` permission (default off); the Playwright Node subprocess is spawned with `NEXUS_API_TOKEN` stripped from its environment.
 
+### Computer Use and GitHub writes (0.4.0)
+
+- Windows Computer Use is disabled unless `allow_computer_use` is explicitly enabled (default off). A persisted emergency stop (`computer_use_emergency_stop` setting) is checked before every action and halts all automation until the user clears it. Application launches are additionally restricted to a persisted allowlist and require an explicit `confirmed=true` — agents cannot self-confirm. Every action is audited (`computer_use.action`).
+- GitHub writes require the `allow_github_writes` permission (default off) for agent tools, and API writes use two-step prepare/execute operation ids that are single-use, expire after 10 minutes, are bound to the project they were prepared for, and re-check token scopes (`repo`/`public_repo`) before executing. Tokens are never exposed to agents or returned by the API.
+- The browser runtime (playwright-core + Chromium) is staged into `resources/browser` at packaging time or provisioned into the data directory by `scripts/provision-browser-runtime.ps1`; detection reports the source honestly and automation remains unavailable (never faked) when the runtime is absent. Browser runs use a fresh incognito context per run and are audited (`browser.run`).
+
 ### Filesystem
 
 - All agent and project file paths are resolved against the project root; escapes are rejected.

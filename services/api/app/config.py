@@ -55,7 +55,7 @@ class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_prefix="NEXUS_", extra="ignore")
 
     app_name: str = "NEXUS AI"
-    version: str = "0.3.0"
+    version: str = "0.4.0"
     data_dir: Path = default_data_dir()
     api_token: str | None = None
     # Explicit Node.js binary for PTC batch execution (NEXUS_NODE_PATH).

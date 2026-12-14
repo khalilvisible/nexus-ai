@@ -1,4 +1,5 @@
 import {
+  Activity,
   Bot,
   GitBranch,
   Globe,
@@ -74,6 +75,23 @@ interface BrowserStepResult {
   url?: string;
 }
 
+interface Mission {
+  kind: string;
+  id: string;
+  name?: string | null;
+  status: string;
+  current_task: { task_id: string; status: string; agent_id: string | null } | null;
+  owner_agent: string | null;
+  model_id: string | null;
+  progress: { completed: number; total: number | null };
+  retries: number;
+  errors: { task_id: string | null; error: string | null }[];
+  checkpoints: number;
+  token_usage: { total_tokens: number; tool_calls: number };
+  estimated_cost_usd: number | null;
+  created_at: string | null;
+}
+
 interface MultiAgentRun {
   id: string;
   status: string;
@@ -117,6 +135,33 @@ export function IntelligencePage() {
   const [allowLocal, setAllowLocal] = useState(false);
   const [fetched, setFetched] = useState<FetchedPage | null>(null);
   const [browserRun, setBrowserRun] = useState<BrowserStepResult[] | null>(null);
+
+  const [missions, setMissions] = useState<Mission[]>([]);
+
+  const reloadMissions = useCallback(async () => {
+    try {
+      const result = await api<{ missions: Mission[] }>("/api/monitor/missions?limit=20");
+      setMissions(result.missions);
+    } catch {
+      // Monitor polls in the background; failures surface on manual refresh.
+    }
+  }, []);
+
+  useEffect(() => {
+    void reloadMissions();
+    const timer = setInterval(() => void reloadMissions(), 5000);
+    return () => clearInterval(timer);
+  }, [reloadMissions]);
+
+  const missionAction = async (mission: Mission, action: string) => {
+    try {
+      await api(`/api/multi-agent/runs/${mission.id}/${action}`, { method: "POST" });
+      toast(`Mission ${action} requested`, "success");
+    } catch (err) {
+      toast(errText(err, `Could not ${action} mission`), "error");
+    }
+    await reloadMissions();
+  };
 
   const [tasksJson, setTasksJson] = useState(DEFAULT_TASKS);
   const [plan, setPlan] = useState<string[][] | null>(null);
@@ -245,7 +290,7 @@ export function IntelligencePage() {
   return (
     <div className="h-full overflow-y-auto">
       <PageHeader
-        eyebrow="0.3.0"
+        eyebrow="0.4.0"
         title="Intelligence"
         description="GitHub Intelligence, Browser Automation and Advanced Multi-Agent orchestration."
         actions={
@@ -406,6 +451,69 @@ export function IntelligencePage() {
                 </pre>
               )}
             </div>
+          )}
+        </section>
+
+        {/* Integrated Mission Monitor (Phase G) */}
+        <section className="panel p-4">
+          <div className="mb-3 flex items-center gap-2">
+            <Activity size={15} className="text-[var(--accent)]" />
+            <h2 className="text-[13px] font-semibold text-[var(--text)]">Mission Monitor</h2>
+            <button type="button" onClick={() => void reloadMissions()} className="btn ml-auto">
+              <RefreshCw size={12} /> Refresh
+            </button>
+          </div>
+          <p className="mb-2 text-[11px] text-[var(--text-faint)]">
+            Live view across multi-agent runs, workflow runs and agent runs (auto-refreshes every 5s).
+            Cost is shown only when recorded — NEXUS does not invent pricing.
+          </p>
+          {missions.length === 0 ? (
+            <p className="text-[11px] text-[var(--text-faint)]">No missions yet.</p>
+          ) : (
+            <ul className="space-y-2 text-[11px]">
+              {missions.map((mission) => (
+                <li key={`${mission.kind}:${mission.id}`} className="rounded-lg border border-[var(--border)] bg-[var(--panel-soft)] p-3">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="font-mono text-[var(--text-faint)]">{mission.kind}</span>
+                    <span className="font-mono text-[var(--text)]">{mission.id.slice(0, 8)}</span>
+                    {mission.name && <span className="text-[var(--text-soft)]">{mission.name}</span>}
+                    <strong className="text-[var(--text)]">{mission.status}</strong>
+                    <span className="text-[var(--text-faint)]">
+                      {mission.current_task ? `current: ${mission.current_task.task_id}` : ""}
+                      {mission.owner_agent ? ` · ${mission.owner_agent}` : ""}
+                      {mission.model_id ? ` · ${mission.model_id}` : ""}
+                    </span>
+                    {mission.kind === "multi_agent" && (
+                      <span className="ml-auto flex gap-1">
+                        {(mission.status === "running" || mission.status === "queued") && (
+                          <button type="button" className="btn" onClick={() => void missionAction(mission, "pause")}>Pause</button>
+                        )}
+                        {mission.status === "paused" && (
+                          <button type="button" className="btn" onClick={() => void missionAction(mission, "resume")}>Resume</button>
+                        )}
+                        {(mission.status === "running" || mission.status === "queued" || mission.status === "paused") && (
+                          <button type="button" className="btn" onClick={() => void missionAction(mission, "cancel")}>Cancel</button>
+                        )}
+                      </span>
+                    )}
+                  </div>
+                  <div className="mt-1 text-[var(--text-faint)]">
+                    progress {mission.progress.completed}{mission.progress.total !== null ? `/${mission.progress.total}` : ""}
+                    {mission.retries > 0 ? ` · retries ${mission.retries}` : ""}
+                    {mission.checkpoints > 0 ? ` · checkpoints ${mission.checkpoints}` : ""}
+                    {` · tokens ${mission.token_usage.total_tokens} · tool calls ${mission.token_usage.tool_calls}`}
+                    {mission.estimated_cost_usd !== null ? ` · cost $${mission.estimated_cost_usd}` : ""}
+                  </div>
+                  {mission.errors.length > 0 && (
+                    <ul className="mt-1 space-y-0.5 text-red-300">
+                      {mission.errors.map((err, index) => (
+                        <li key={index}>{err.task_id ? `${err.task_id}: ` : ""}{err.error}</li>
+                      ))}
+                    </ul>
+                  )}
+                </li>
+              ))}
+            </ul>
           )}
         </section>
       </div>

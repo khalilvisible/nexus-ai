@@ -294,6 +294,35 @@ Results on final code (Windows, Python 3.11.18 venv, portable Node 22.14.0):
   plus real local git/worktree tests.
 - Version bumped to 0.3.0; the 0.2.0 installer was not rebuilt in this milestone.
 
+## Milestone 0.4.0 — Persistent Intelligence & Computer Use (2026-12-14)
+
+Phases A–H of [`docs/MILESTONE_0.4.0_PLAN.md`](docs/MILESTONE_0.4.0_PLAN.md) implemented additively on
+0.3.0 (no working module rewritten, user data preserved via versioned migration `b7c1d9e4a532`).
+
+Results on final code (Windows, Python 3.11.18 venv, Node 22.14.0):
+
+- Backend: **147 tests — 138 passed, 9 skipped, 0 failed**; ruff clean.
+- New coverage: capability registry (owner/unavailable/permission/model-trait logic + API),
+  computer-use gates (disabled, emergency stop, allowlist + confirmation, user32 seam, audit),
+  GitHub writes (prepare/execute single-use, scope check, no-token refusal, fake transport),
+  browser-runtime detection and monitor aggregation, multi-agent persistence/restart recovery,
+  workflow resume-skip and loop node.
+- Live Computer Use (`NEXUS_LIVE_COMPUTER_USE=1`): **passed** on this machine — real window
+  listing and real screen capture through the gated service.
+- Live browser (`NEXUS_LIVE_BROWSER=1`): **passed** with the new per-run isolated context.
+- Browser provision script: playwright-core staged and Chromium headless shell copied from the
+  local Playwright cache; detection then reports `available: true` (source: provisioned data dir).
+  The script's CDN download path was attempted first and failed in this environment
+  (PowerShell `Invoke-WebRequest` 400; the same URLs answer 307 via curl) — recorded, not hidden.
+- Frontend: typecheck passed, vitest 6/6, production build passed, Playwright e2e **9/9**
+  (first run failed 2 tests because Vite became ready before the backend finished its first-boot
+  migration on the real data dir — the already-documented 0.3.0 race; immediate rerun passed).
+- GitHub REST live calls/writes: **not tested** (no token in this environment); covered by
+  fake-transport tests plus real local git tests. Live test gated by `NEXUS_LIVE_GITHUB=1`.
+- Version bumped to 0.4.0 (backend config, TitleBar, AppContext, all workspace package.json +
+  lockfile). The 0.2.0 installer was not rebuilt in this milestone; the 0.2.0 external gates
+  remain open exactly as recorded in `docs/RELEASE_VALIDATION_0.2.0.md`.
+
 ## Windows final validation (2026-12-14)
 
 Full report: [`docs/RELEASE_VALIDATION_0.2.0.md`](docs/RELEASE_VALIDATION_0.2.0.md); raw evidence in `docs/release-evidence-0.2.0/`.

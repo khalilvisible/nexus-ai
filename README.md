@@ -30,6 +30,12 @@ NEXUS AI is a desktop application that combines a local FastAPI runtime, an Elec
 - **GitHub Intelligence (0.3.0)** — repository overview (branch, status, remotes, commits), worktree create/list/remove, issues and pull-request listing via the GitHub REST API, and deterministic PR code-review findings (secret patterns, large changes, missing tests).
 - **Browser Automation (0.3.0)** — SSRF-guarded page fetch/inspection plus headless-Chromium runs (goto, click, fill, snapshot, assertions, screenshots) for autonomous web tests; Playwright is used when available and reported honestly when not.
 - **Advanced Multi-Agent System (0.3.0)** — dependency-graph task execution across the 12 specialist agents plus the orchestrator: parallel independent tasks, blackboard result sharing between dependent tasks, failure policies, and an optional synthesizer agent that integrates all results.
+- **Persistent Intelligence (0.4.0)** — multi-agent runs survive restarts (SQLite-backed tasks, checkpoints, pause/resume, bounded retries); resume skips completed work; workflows gain a capped loop node and interrupted-run recovery.
+- **Agent Capability Registry (0.4.0)** — 13 declared capabilities computed live from agents, tools, skills, MCP servers, models and permissions; assignments that a model/agent cannot fulfill are rejected up front and availability updates immediately when the environment changes.
+- **Windows Computer Use (0.4.0)** — permission-gated desktop automation: window listing, UI Automation element inspection, activation, app launch (allowlisted + confirmed), mouse/keyboard/text input, screenshots with verification, a persisted emergency stop, and full audit. Disabled by default.
+- **Production browser runtime (0.4.0)** — playwright-core + Chromium packaged into `resources/browser` or provisioned per-machine with honest availability detection; each run uses an isolated browser context.
+- **GitHub complete workflows (0.4.0)** — PR check-runs, local branch creation, and authorized writes (create issue/PR, comment) through single-use prepare/execute approvals with token-scope checks; write permission off by default.
+- **Integrated Mission Monitor (0.4.0)** — one live view over multi-agent, workflow and agent missions: progress, current task, owner agent/model, retries, errors, checkpoints and recorded token usage, with pause/resume/cancel for multi-agent missions.
 - **Real-time events** — WebSocket event bus for run status, tool activity, approvals, and workflow progress.
 
 ## Architecture

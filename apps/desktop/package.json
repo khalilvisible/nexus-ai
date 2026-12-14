@@ -1,6 +1,6 @@
 {
   "name": "@nexus/desktop",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "private": true,
   "main": "electron/main.cjs",
   "scripts": {
@@ -68,6 +68,13 @@
       {
         "from": "../../services/api/node-runtime",
         "to": "node",
+        "filter": [
+          "**/*"
+        ]
+      },
+      {
+        "from": "../../services/api/browser-runtime",
+        "to": "browser",
         "filter": [
           "**/*"
         ]

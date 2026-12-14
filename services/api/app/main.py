@@ -16,13 +16,16 @@ from .database import SessionLocal, init_db
 from .routers import (
     agents,
     browser,
+    capabilities,
     chat,
     commands,
+    computer_use,
     events,
     games,
     github,
     mcp,
     memory,
+    monitor,
     multi_agent,
     projects,
     providers,
@@ -52,6 +55,19 @@ async def lifespan(_app: FastAPI):
     with SessionLocal() as db:
         seed_agents(db)
         ensure_provider_presets(db)
+    # 0.4.0: reconcile runs orphaned by a previous shutdown. They become
+    # resumable `interrupted` runs; nothing is auto-repeated.
+    from .services.multi_agent import multi_agent_manager
+    from .services.workflow_engine import workflow_manager
+
+    recovered_multi = multi_agent_manager.recover_interrupted()
+    recovered_workflows = workflow_manager.recover_interrupted()
+    if recovered_multi or recovered_workflows:
+        logger.info(
+            "Recovered interrupted runs after restart: multi_agent=%s workflows=%s",
+            recovered_multi,
+            recovered_workflows,
+        )
     try:
         yield
     finally:
@@ -146,6 +162,9 @@ for router in (
     terminal.router,
     github.router,
     browser.router,
+    capabilities.router,
+    computer_use.router,
+    monitor.router,
     multi_agent.router,
 ):
     app.include_router(router)

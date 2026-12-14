@@ -203,28 +203,117 @@ async def remove_worktree(root: Path, path: str, *, force: bool = False) -> dict
     return {"path": str(target), "removed": True, "forced": force}
 
 
-async def _github_get(path: str, params: dict[str, Any] | None = None) -> Any:
+async def _github_send(
+    method: str,
+    path: str,
+    *,
+    json_body: dict[str, Any] | None = None,
+    params: dict[str, Any] | None = None,
+) -> tuple[Any, dict[str, str]]:
     headers = {
         "Accept": "application/vnd.github+json",
         "X-GitHub-Api-Version": "2022-11-28",
-        "User-Agent": "NEXUS-AI/0.3.0",
+        "User-Agent": "NEXUS-AI/0.4.0",
     }
     token = github_token()
     if token:
         headers["Authorization"] = f"Bearer {token}"
     try:
         async with httpx.AsyncClient(base_url=GITHUB_API_BASE, headers=headers, timeout=30.0) as client:
-            response = await client.get(path, params=params or {})
+            response = await client.request(method, path, params=params or {}, json=json_body)
     except httpx.HTTPError as exc:
         raise GitHubError(f"GitHub API request failed: {exc}") from exc
     if response.status_code == 401:
         raise GitHubError("GitHub API returned 401 — set NEXUS_GITHUB_TOKEN/GITHUB_TOKEN to a valid token")
+    if response.status_code == 403:
+        raise GitHubError(f"GitHub API returned 403 for {path} (token lacks the required scope or permission)")
     if response.status_code == 404:
         raise GitHubError(f"GitHub API returned 404 for {path} (repo missing or token lacks access)")
+    if response.status_code == 422:
+        detail = ""
+        try:
+            detail = str(response.json().get("message") or "")
+        except Exception:
+            pass
+        raise GitHubError(f"GitHub API rejected the request (422) for {path}: {detail}".rstrip(": "))
     if response.status_code >= 400:
         raise GitHubError(f"GitHub API returned {response.status_code} for {path}")
-    data = response.json()
+    data = response.json() if response.content else {}
+    return data, {key.lower(): value for key, value in response.headers.items()}
+
+
+async def _github_get(path: str, params: dict[str, Any] | None = None) -> Any:
+    data, _ = await _github_send("GET", path, params=params)
     return data
+
+
+async def token_scopes() -> dict[str, Any]:
+    """Report the configured token's OAuth scopes (never the token itself)."""
+    if not github_token():
+        return {"token_configured": False, "scopes": None, "login": None}
+    data, headers = await _github_send("GET", "/user")
+    raw = headers.get("x-oauth-scopes", "")
+    scopes = [item.strip() for item in raw.split(",") if item.strip()]
+    return {
+        "token_configured": True,
+        "scopes": scopes,
+        # Empty scope list with a token usually means a fine-grained PAT;
+        # permissions are then repository-scoped rather than OAuth scopes.
+        "fine_grained_likely": not scopes,
+        "login": data.get("login") if isinstance(data, dict) else None,
+    }
+
+
+async def pull_request_checks(root: Path, number: int) -> dict[str, Any]:
+    owner, repo = await _remote_owner_repo(validate_repo_root(root))
+    pr = await _github_get(f"/repos/{owner}/{repo}/pulls/{number}")
+    head_sha = (pr.get("head") or {}).get("sha")
+    if not head_sha:
+        raise GitHubError(f"Pull request #{number} has no head commit")
+    runs = await _github_get(
+        f"/repos/{owner}/{repo}/commits/{head_sha}/check-runs",
+        {"per_page": 100},
+    )
+    check_runs = runs.get("check_runs", []) if isinstance(runs, dict) else []
+    checks = [
+        {
+            "name": run.get("name"),
+            "status": run.get("status"),
+            "conclusion": run.get("conclusion"),
+            "url": run.get("html_url"),
+            "started_at": run.get("started_at"),
+            "completed_at": run.get("completed_at"),
+        }
+        for run in check_runs
+    ]
+    conclusions: dict[str, int] = {}
+    for check in checks:
+        key = check["conclusion"] or check["status"] or "unknown"
+        conclusions[key] = conclusions.get(key, 0) + 1
+    return {
+        "owner": owner,
+        "repo": repo,
+        "number": number,
+        "head_sha": head_sha,
+        "total": len(checks),
+        "conclusions": conclusions,
+        "checks": checks,
+        "url": pr.get("html_url"),
+    }
+
+
+async def create_local_branch(root: Path, name: str, from_ref: str | None = None) -> dict[str, Any]:
+    root = validate_repo_root(root)
+    branch = (name or "").strip()
+    if not branch or branch.startswith("-") or ".." in branch or branch.endswith(".lock"):
+        raise GitHubError(f"Invalid branch name: {name!r}")
+    probe = await _run_git(root, "check-ref-format", "--branch", branch, timeout=15.0)
+    checked = probe.strip() or branch
+    args = ["branch", checked]
+    if from_ref:
+        args.append(from_ref)
+    await _run_git(root, *args, timeout=30.0)
+    return {"branch": checked, "from_ref": from_ref, "path": str(root)}
 
 
 def _normalize_issue(item: dict[str, Any]) -> dict[str, Any]:
@@ -355,3 +444,137 @@ async def review_pull_request(root: Path, number: int) -> dict[str, Any]:
         "files_truncated": isinstance(files, list) and len(files) >= 100,
         "review": summary,
     }
+
+
+# ---------------------------------------------------------------------------
+# Authorized write operations (Milestone 0.4.0 Phase E)
+#
+# Writes are two-step: `prepare_operation` validates and stages an operation
+# and returns a single-use, short-lived operation id plus a human-readable
+# preview; `execute_operation` consumes it exactly once after checking token
+# scopes. The agent tool additionally requires the `allow_github_writes`
+# permission (default off).
+# ---------------------------------------------------------------------------
+
+_WRITE_OPERATIONS = {"create_issue", "create_pull_request", "add_comment"}
+_OPERATION_TTL_SECONDS = 600.0
+_pending_operations: dict[str, dict[str, Any]] = {}
+
+
+def _prune_operations() -> None:
+    import time
+
+    now = time.monotonic()
+    expired = [key for key, value in _pending_operations.items() if value["expires_at"] < now]
+    for key in expired:
+        _pending_operations.pop(key, None)
+
+
+def _validate_operation(operation: str, fields: dict[str, Any]) -> dict[str, Any]:
+    if operation not in _WRITE_OPERATIONS:
+        raise GitHubError(f"Unsupported write operation: {operation!r} (supported: {sorted(_WRITE_OPERATIONS)})")
+    payload: dict[str, Any] = {}
+    if operation in {"create_issue", "create_pull_request"}:
+        if not str(fields.get("title") or "").strip():
+            raise GitHubError(f"{operation} requires a title")
+        payload["title"] = str(fields["title"]).strip()[:256]
+        if fields.get("body"):
+            payload["body"] = str(fields["body"])[:65536]
+    if operation == "create_issue" and fields.get("labels"):
+        payload["labels"] = [str(item)[:50] for item in list(fields["labels"])[:20]]
+    if operation == "create_pull_request":
+        if not str(fields.get("head") or "").strip() or not str(fields.get("base") or "").strip():
+            raise GitHubError("create_pull_request requires head and base branch names")
+        payload["head"] = str(fields["head"]).strip()
+        payload["base"] = str(fields["base"]).strip()
+    if operation == "add_comment":
+        number = fields.get("issue_number")
+        if not isinstance(number, int) or number <= 0:
+            raise GitHubError("add_comment requires a positive issue_number")
+        if not str(fields.get("body") or "").strip():
+            raise GitHubError("add_comment requires a body")
+        payload["issue_number"] = number
+        payload["body"] = str(fields["body"])[:65536]
+    return payload
+
+
+def _operation_preview(operation: str, payload: dict[str, Any]) -> str:
+    if operation == "create_issue":
+        return f"Create issue '{payload['title']}'" + (f" with labels {payload['labels']}" if payload.get("labels") else "")
+    if operation == "create_pull_request":
+        return f"Open pull request '{payload['title']}' from {payload['head']} into {payload['base']}"
+    return f"Comment on #{payload['issue_number']}: {payload['body'][:120]}"
+
+
+def prepare_operation(operation: str, fields: dict[str, Any], root: Path) -> dict[str, Any]:
+    import time
+    import uuid
+
+    root = validate_repo_root(root)
+    payload = _validate_operation(operation, fields)
+    _prune_operations()
+    operation_id = uuid.uuid4().hex
+    _pending_operations[operation_id] = {
+        "operation": operation,
+        "payload": payload,
+        "root": str(root),
+        "expires_at": time.monotonic() + _OPERATION_TTL_SECONDS,
+    }
+    return {
+        "operation_id": operation_id,
+        "operation": operation,
+        "preview": _operation_preview(operation, payload),
+        "payload": payload,
+        "expires_in_seconds": _OPERATION_TTL_SECONDS,
+    }
+
+
+async def execute_operation(operation_id: str, *, expected_root: Path | None = None) -> dict[str, Any]:
+    import time
+
+    _prune_operations()
+    staged = _pending_operations.pop(operation_id, None)  # single use, consumed now
+    if not staged:
+        raise GitHubError("Unknown or already-executed operation id; prepare a new operation")
+    if staged["expires_at"] < time.monotonic():
+        raise GitHubError("Prepared operation has expired; prepare a new operation")
+    root = Path(staged["root"])
+    if expected_root is not None and expected_root.resolve() != root.resolve():
+        raise GitHubError("Operation was prepared for a different project")
+    if not github_token():
+        raise GitHubError(
+            "GitHub writes require a token (NEXUS_GITHUB_TOKEN/GITHUB_TOKEN); none is configured"
+        )
+    scopes = await token_scopes()
+    granted = set(scopes.get("scopes") or [])
+    if granted and not granted.intersection({"repo", "public_repo"}):
+        raise GitHubError(
+            f"Token scopes {sorted(granted)} cannot write repositories (needs 'repo' or 'public_repo')"
+        )
+    owner, repo = await _remote_owner_repo(root)
+    operation, payload = staged["operation"], dict(staged["payload"])
+    if operation == "create_issue":
+        data, _ = await _github_send("POST", f"/repos/{owner}/{repo}/issues", json_body=payload)
+    elif operation == "create_pull_request":
+        data, _ = await _github_send("POST", f"/repos/{owner}/{repo}/pulls", json_body=payload)
+    else:
+        number = payload.pop("issue_number")
+        data, _ = await _github_send(
+            "POST", f"/repos/{owner}/{repo}/issues/{number}/comments", json_body=payload
+        )
+    return {
+        "operation": operation,
+        "owner": owner,
+        "repo": repo,
+        "number": data.get("number") if isinstance(data, dict) else None,
+        "title": data.get("title") if isinstance(data, dict) else None,
+        "url": data.get("html_url") if isinstance(data, dict) else None,
+        "state": data.get("state") if isinstance(data, dict) else None,
+    }
+
+
+async def perform_authorized_write(root: Path, operation: str, fields: dict[str, Any]) -> dict[str, Any]:
+    """Prepare + execute in one call (used by the agent tool, which is itself
+    gated by the `allow_github_writes` permission)."""
+    prepared = prepare_operation(operation, fields, root)
+    return await execute_operation(prepared["operation_id"], expected_root=validate_repo_root(root))

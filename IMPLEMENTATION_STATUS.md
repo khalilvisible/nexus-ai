@@ -1,6 +1,6 @@
 # NEXUS AI — Implementation Status
 
-Last updated: 2026-12-14 (0.3.0 pillars). Status reflects code in this repository and the test evidence in [TEST_REPORT.md](TEST_REPORT.md). See [docs/MILESTONE_0.3.0_PLAN.md](docs/MILESTONE_0.3.0_PLAN.md).
+Last updated: 2026-12-14 (0.4.0 Persistent Intelligence & Computer Use). Status reflects code in this repository and the test evidence in [TEST_REPORT.md](TEST_REPORT.md). See [docs/MILESTONE_0.4.0_PLAN.md](docs/MILESTONE_0.4.0_PLAN.md).
 
 ## Summary
 
@@ -27,6 +27,13 @@ Last updated: 2026-12-14 (0.3.0 pillars). Status reflects code in this repositor
 | GitHub Intelligence (0.3.0) | ✅ Implemented, locally verified | Repo overview, worktrees, issues/PRs via REST (env token), deterministic PR review findings; agent tools `git_overview`/`github_pr_review`; live API untested (no token) |
 | Browser Automation (0.3.0) | ✅ Implemented, locally verified | SSRF-guarded fetch + Playwright Chromium steps (goto/click/fill/assert/screenshot); live Chromium test passed; packaged build lacks bundled playwright-core (honest unavailable) |
 | Advanced Multi-Agent (0.3.0) | ✅ Implemented, locally verified | DAG planning with cycle detection, parallel levels, blackboard result sharing, fail-fast/continue policies, synthesizer agent; agent tasks reuse AgentManager |
+| Persistent multi-agent engine (0.4.0 Phase A) | ✅ Implemented, locally verified | DB-backed runs/tasks (migration `b7c1d9e4a532`), restart recovery, pause/resume, bounded retries with idempotency keys, checkpoints; completed tasks never re-run |
+| Agent capability registry (0.4.0 Phase B) | ✅ Implemented, locally verified | 13 capabilities computed live from agents/tools/skills/MCP/models/permissions; multi-agent assignments validated up front (`requires_capabilities`) |
+| Windows Computer Use (0.4.0 Phase C) | ✅ Implemented, live-verified locally | Permission-gated (`allow_computer_use`, default off) + persisted emergency stop, app allowlist + confirmation for launches, UIA window inspection, user32/SendKeys actions, audit + optional verification captures; live list/capture passed with `NEXUS_LIVE_COMPUTER_USE=1` |
+| Production browser runtime (0.4.0 Phase D) | ✅ Implemented, locally verified | Runtime detection (env → packaged `resources/browser` → provisioned data dir → workspace → Playwright cache), provision script, build staging + electron-builder resource, isolated context per run; provisioned runtime detected and live Chromium runs pass. CDN download via PowerShell failed in this environment (400); local cache copy path verified |
+| GitHub complete workflows (0.4.0 Phase E) | ✅ Implemented, locally verified | Authorized writes (prepare/execute single-use tokens, token-scope check, `allow_github_writes` default off), PR checks endpoint, local branch creation; live REST writes untested (no token) |
+| Workflow persistence completion (0.4.0 Phase F) | ✅ Implemented, locally verified | Resume skips completed nodes (stored branch followed), `loop` node with cap, interrupted-run recovery |
+| Integrated Mission Monitor (0.4.0 Phase G) | ✅ Implemented | Unified multi-agent/workflow/agent missions with progress, retries, errors, checkpoints and recorded token usage (`estimated_cost_usd` null until pricing is recorded); Intelligence page panel with pause/resume/cancel |
 | Agent monitor | ✅ Implemented | Roster, runs, approvals, cancellation |
 | Sub-agent orchestration | ✅ Implemented | `delegate_task`, child runs, depth/count limits, sub-agent events |
 | PTC batch execution | ✅ Implemented | TypeScript script in Node permission sandbox with guarded tool bridge |

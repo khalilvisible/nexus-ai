@@ -14,6 +14,7 @@ DEFAULT_PERMISSIONS = {
     "allow_network": True,
     "allow_browser": False,
     "allow_computer_use": False,
+    "allow_github_writes": False,
     "allow_screenshots": False,
     "require_approval_for_writes": False,
 }

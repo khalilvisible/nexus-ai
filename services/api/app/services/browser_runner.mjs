@@ -1,7 +1,9 @@
-// Browser Automation runner (Milestone 0.3.0, pillar B).
+// Browser Automation runner (Milestone 0.3.0, pillar B; context isolation in 0.4.0 Phase D).
 // Invoked by services/browser.py over stdin/stdout with a single JSON payload.
-// Requires playwright-core (desktop workspace in dev). Reports structured
-// JSON on stdout; never writes anything else to stdout.
+// playwright-core and Chromium are located by services/browser.py detection
+// (packaged resources/browser, provisioned data-dir runtime, or dev workspace)
+// and passed in the payload. Each run uses a fresh incognito browser context.
+// Reports structured JSON on stdout; never writes anything else to stdout.
 
 import { createRequire } from "node:module";
 import { existsSync } from "node:fs";
@@ -127,7 +129,7 @@ async function main() {
         ok: false,
         code: "PLAYWRIGHT_UNAVAILABLE",
         error:
-          "playwright-core module not found. In development it lives in apps/desktop/node_modules; set NEXUS_PLAYWRIGHT_CORE to override the path.",
+          "playwright-core module not found (packaged: resources/browser). Run scripts/provision-browser-runtime.ps1 or set NEXUS_PLAYWRIGHT_CORE.",
       }),
     );
     process.exit(3);
@@ -135,13 +137,16 @@ async function main() {
   const steps = Array.isArray(payload.steps) ? payload.steps : [];
   const ctx = { shotsDir: payload.shotsDir || ".", shotIndex: 0 };
   let browser;
+  let context;
   const results = [];
   try {
     browser = await playwright.chromium.launch({
       headless: true,
       executablePath: payload.chromiumPath || undefined,
     });
-    const page = await browser.newPage();
+    // Fresh incognito context per run: no cookies/storage leak between runs.
+    context = await browser.newContext();
+    const page = await context.newPage();
     let failed = false;
     for (let i = 0; i < steps.length; i += 1) {
       const step = steps[i];
@@ -162,6 +167,7 @@ async function main() {
     console.log(JSON.stringify({ ok: false, error: String(error.message || error).slice(0, 1500), results }));
     process.exitCode = 4;
   } finally {
+    if (context) await context.close().catch(() => {});
     if (browser) await browser.close().catch(() => {});
   }
 }

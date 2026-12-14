@@ -38,6 +38,29 @@ class WorkflowManager:
             return True
         return False
 
+    def recover_interrupted(self) -> int:
+        """0.4.0 Phase F: runs left in queued/running by a previous process
+        become `interrupted` (node_states preserved) so they can be resumed
+        explicitly instead of being silently orphaned."""
+        recovered = 0
+        db = SessionLocal()
+        try:
+            stale = [
+                run
+                for run in db.query(WorkflowRun)
+                .filter(WorkflowRun.status.in_(["queued", "running"]))
+                .all()
+                if not (self.tasks.get(run.id) and not self.tasks[run.id].done())
+            ]
+            for run in stale:
+                run.status = "interrupted"
+                recovered += 1
+            if stale:
+                db.commit()
+            return recovered
+        finally:
+            db.close()
+
     async def _execute(self, run_id: str) -> None:
         started = time.perf_counter()
         db = SessionLocal()
@@ -106,6 +129,27 @@ class WorkflowManager:
                 raise RuntimeError(f"Workflow node not found: {node_id}")
             node_type = node.get("type", "end")
             config = node.get("config", {})
+            # 0.4.0 resume: never re-execute a completed node. Follow its
+            # outgoing edges (stored branch for conditions) instead.
+            existing_state = states.get(node_id) or {}
+            if existing_state.get("status") == "completed":
+                if node_type == "end":
+                    run.status = "completed"
+                    run.finished_at = run.finished_at or datetime.now(UTC)
+                    run.node_states = dict(states)
+                    run.context = dict(context)
+                    db.commit()
+                    return
+                if node_type == "condition":
+                    branch = existing_state.get("branch") or self._condition(config, context)
+                    next_id = config.get(f"{branch}_next")
+                    if next_id:
+                        await visit(next_id)
+                        return
+                for edge in edges:
+                    if edge.get("from") == node_id:
+                        await visit(edge["to"])
+                return
             states[node_id] = {"status": "running", "started_at": datetime.now(UTC).isoformat()}
             run.node_states = dict(states)
             db.commit()
@@ -146,6 +190,58 @@ class WorkflowManager:
                         return
                     context.pop("_approval_decision", None)
                     states[node_id] = {"status": "completed"}
+                elif node_type == "loop":
+                    # 0.4.0: repeat the single outgoing branch up to `times`
+                    # (capped) with a fresh visited set per iteration. Body
+                    # nodes use the same branch executor as parallel nodes
+                    # (agent/command/filesystem).
+                    try:
+                        times = max(1, min(int(config.get("times") or 1), 20))
+                    except (TypeError, ValueError):
+                        times = 1
+                    child_ids = [edge["to"] for edge in edges if edge.get("from") == node_id]
+                    if not child_ids:
+                        raise RuntimeError("Loop node needs an outgoing edge to its body")
+                    iterations: list[dict[str, Any]] = []
+                    for iteration in range(times):
+                        branch_results = await asyncio.gather(
+                            *(
+                                self._run_branch(db, run, workflow, child, context, started)
+                                for child in child_ids
+                            )
+                        )
+                        merged: dict[str, Any] = {}
+                        for branch_context in branch_results:
+                            for child in child_ids:
+                                if child in branch_context:
+                                    merged[child] = branch_context[child]
+                            context.update(branch_context)
+                        iterations.append(merged)
+                        context[node_id] = list(iterations)
+                        states[node_id] = {
+                            "status": "running",
+                            "iteration": iteration + 1,
+                            "iterations_total": times,
+                        }
+                        run.node_states = dict(states)
+                        run.context = dict(context)
+                        db.commit()
+                    context[node_id] = iterations
+                    states[node_id] = {"status": "completed", "iterations": times}
+                    run.node_states = dict(states)
+                    run.context = dict(context)
+                    db.commit()
+                    # Loop topology is loop → body → next: continue from the
+                    # body's outgoing edges (excluding any back-edge to the
+                    # loop), then return like a condition node.
+                    exits: list[str] = []
+                    for child in child_ids:
+                        for edge in edges:
+                            if edge.get("from") == child and edge.get("to") != node_id:
+                                exits.append(edge["to"])
+                    for exit_id in exits:
+                        await visit(exit_id)
+                    return
                 elif node_type == "parallel":
                     children = [edge["to"] for edge in edges if edge.get("from") == node_id]
                     results = await asyncio.gather(
@@ -181,7 +277,7 @@ class WorkflowManager:
                     await visit(edge["to"])
 
         await visit(first["id"])
-        if run.status not in {"completed", "waiting_approval", "failed", "cancelled"}:
+        if run.status not in {"completed", "waiting_approval", "failed", "cancelled", "interrupted"}:
             run.status = "completed"
             run.finished_at = datetime.now(UTC)
             db.commit()

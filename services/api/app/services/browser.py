@@ -19,6 +19,7 @@ import ipaddress
 import json
 import os
 import socket
+import sys
 import uuid
 from html.parser import HTMLParser
 from pathlib import Path
@@ -159,7 +160,7 @@ def parse_html(html: str, base_url: str) -> dict[str, Any]:
 
 async def fetch_page(url: str, *, allow_local: bool = False, timeout: float = 30.0) -> dict[str, Any]:
     current = validate_url(url, allow_local=allow_local)
-    headers = {"User-Agent": "NEXUS-AI Browser/0.3.0"}
+    headers = {"User-Agent": "NEXUS-AI Browser/0.4.0"}
     async with httpx.AsyncClient(headers=headers, timeout=timeout, follow_redirects=False) as client:
         for redirect_count in range(6):
             try:
@@ -227,6 +228,101 @@ def playwright_available() -> bool:
     return script.is_file()
 
 
+_CHROMIUM_NAMES = ("chrome.exe", "chrome", "chrome-headless-shell.exe", "chrome-headless-shell", "headless_shell")
+
+
+def _runtime_search_dirs() -> list[tuple[Path, str]]:
+    """Candidate browser-runtime roots, most specific (packaged) first."""
+    dirs: list[tuple[Path, str]] = []
+    exe_dir = Path(sys.executable).resolve().parent
+    dirs.append((exe_dir / "browser", "packaged exe sibling"))
+    dirs.append((exe_dir.parent / "browser", "packaged resources"))
+    meipass = getattr(sys, "_MEIPASS", None)
+    if meipass:
+        dirs.append((Path(meipass) / "browser", "PyInstaller bundle"))
+    dirs.append((settings.data_dir / "browser-runtime", "provisioned data dir"))
+    repo_root = Path(__file__).resolve().parents[4]
+    dirs.append((repo_root / "services" / "api" / "browser-runtime", "staged runtime"))
+    return dirs
+
+
+def _find_playwright_core() -> dict[str, Any]:
+    override = os.environ.get("NEXUS_PLAYWRIGHT_CORE")
+    if override and Path(override).exists():
+        return {"available": True, "path": str(Path(override)), "source": "NEXUS_PLAYWRIGHT_CORE"}
+    candidates: list[tuple[Path, str]] = []
+    for base, source in _runtime_search_dirs():
+        candidates.append((base / "node_modules" / "playwright-core", source))
+    repo_root = Path(__file__).resolve().parents[4]
+    candidates.append((repo_root / "apps" / "desktop" / "node_modules" / "playwright-core", "desktop workspace"))
+    candidates.append((repo_root / "node_modules" / "playwright-core", "repo root"))
+    for candidate, source in candidates:
+        if candidate.is_dir():
+            return {"available": True, "path": str(candidate), "source": source}
+    return {"available": False, "path": None, "source": None}
+
+
+def _find_chromium() -> dict[str, Any]:
+    override = os.environ.get("NEXUS_CHROMIUM_PATH")
+    if override and Path(override).is_file():
+        return {"available": True, "path": str(Path(override)), "source": "NEXUS_CHROMIUM_PATH"}
+    for base, source in _runtime_search_dirs():
+        for sub in ("chromium", "chromium-headless-shell"):
+            folder = base / sub
+            if not folder.is_dir():
+                continue
+            for name in _CHROMIUM_NAMES:
+                direct = folder / name
+                if direct.is_file():
+                    return {"available": True, "path": str(direct), "source": source}
+            found = sorted(folder.rglob("chrome.exe")) + sorted(folder.rglob("chrome-headless-shell.exe"))
+            if found:
+                return {"available": True, "path": str(found[0]), "source": source}
+    local_app_data = os.environ.get("LOCALAPPDATA")
+    cache = Path(local_app_data) / "ms-playwright" if local_app_data else None
+    if cache and cache.is_dir():
+        candidates = sorted(cache.glob("chromium-*"), reverse=True) + sorted(cache.glob("chromium_headless_shell-*"), reverse=True)
+        for folder in candidates:
+            for name in _CHROMIUM_NAMES:
+                matches = sorted(folder.rglob(name))
+                if matches:
+                    return {"available": True, "path": str(matches[0]), "source": "ms-playwright cache"}
+    return {"available": False, "path": None, "source": None}
+
+
+def detect_browser_runtime() -> dict[str, Any]:
+    """Production browser-runtime detection (Milestone 0.4.0 Phase D).
+
+    Checks, in order: environment overrides, the packaged resources layout
+    (``resources/browser`` next to the backend executable), the PyInstaller
+    bundle, the provisioned runtime in the data directory
+    (``scripts/provision-browser-runtime.ps1``), the staged runtime, the
+    desktop workspace (development), and the Playwright browser cache.
+    """
+    node = resolve_node()
+    playwright_core = _find_playwright_core()
+    chromium = _find_chromium()
+    runner = browser_runner_path()
+    hints: list[str] = []
+    if not playwright_core["available"]:
+        hints.append("playwright-core not found — packaged installs include it under resources/browser")
+    if not chromium["available"]:
+        hints.append(
+            "Chromium not found — run scripts/provision-browser-runtime.ps1, set NEXUS_CHROMIUM_PATH, "
+            "or install Playwright browsers (ms-playwright cache)"
+        )
+    if not node:
+        hints.append("Node.js runtime not found (bundled node-runtime expected in packaged installs)")
+    return {
+        "node": {"available": node is not None, "path": node},
+        "playwright_core": playwright_core,
+        "chromium": chromium,
+        "runner": {"available": runner.is_file(), "path": str(runner)},
+        "available": bool(node and playwright_core["available"] and chromium["available"] and runner.is_file()),
+        "hints": hints,
+    }
+
+
 async def run_browser_steps(
     steps: Any,
     *,
@@ -244,13 +340,14 @@ async def run_browser_steps(
     run_id = uuid.uuid4().hex[:12]
     shots_dir = settings.data_dir / "browser-shots" / run_id
     shots_dir.mkdir(parents=True, exist_ok=True)
+    runtime = detect_browser_runtime()
     payload = {
         "steps": normalized,
         "allowLocal": allow_local,
         "stopOnError": stop_on_error,
         "shotsDir": str(shots_dir),
-        "chromiumPath": os.environ.get("NEXUS_CHROMIUM_PATH") or None,
-        "playwrightCore": os.environ.get("NEXUS_PLAYWRIGHT_CORE") or None,
+        "chromiumPath": runtime["chromium"]["path"],
+        "playwrightCore": runtime["playwright_core"]["path"],
     }
     env = os.environ.copy()
     env.pop("NEXUS_API_TOKEN", None)

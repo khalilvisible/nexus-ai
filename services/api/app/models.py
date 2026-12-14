@@ -3,7 +3,17 @@ from __future__ import annotations
 import uuid
 from datetime import UTC, datetime
 
-from sqlalchemy import JSON, Boolean, DateTime, ForeignKey, Index, Integer, String, Text
+from sqlalchemy import (
+    JSON,
+    Boolean,
+    DateTime,
+    ForeignKey,
+    Index,
+    Integer,
+    String,
+    Text,
+    UniqueConstraint,
+)
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from .database import Base
@@ -191,6 +201,65 @@ class RunEvent(Base):
     )
 
     run: Mapped[AgentRun] = relationship(back_populates="events")
+
+
+class MultiAgentRun(TimestampMixin, Base):
+    __tablename__ = "multi_agent_runs"
+    __table_args__ = (
+        Index("ix_multi_agent_runs_status_created", "status", "created_at"),
+        Index("ix_multi_agent_runs_project_created", "project_id", "created_at"),
+    )
+
+    id: Mapped[str] = mapped_column(String(32), primary_key=True, default=new_id)
+    project_id: Mapped[str | None] = mapped_column(
+        ForeignKey("projects.id", ondelete="SET NULL"), index=True
+    )
+    status: Mapped[str] = mapped_column(String(32), default="queued", index=True)
+    on_failure: Mapped[str] = mapped_column(String(32), default="fail_fast")
+    synthesizer_agent_id: Mapped[str | None] = mapped_column(String(64))
+    synthesizer_prompt: Mapped[str] = mapped_column(Text, default="")
+    context: Mapped[dict] = mapped_column(JSON, default=dict)
+    blackboard: Mapped[dict] = mapped_column(JSON, default=dict)
+    synthesis: Mapped[dict | list | str | None] = mapped_column(JSON)
+    levels: Mapped[list] = mapped_column(JSON, default=list)
+    error: Mapped[str | None] = mapped_column(Text)
+    started_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    finished_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+    tasks: Mapped[list[MultiAgentTask]] = relationship(
+        back_populates="run", cascade="all, delete-orphan", order_by="MultiAgentTask.created_at"
+    )
+
+
+class MultiAgentTask(TimestampMixin, Base):
+    __tablename__ = "multi_agent_tasks"
+    __table_args__ = (
+        UniqueConstraint("run_id", "task_id", name="uq_multi_agent_tasks_run_task"),
+        Index("ix_multi_agent_tasks_run_status", "run_id", "status"),
+    )
+
+    id: Mapped[str] = mapped_column(String(32), primary_key=True, default=new_id)
+    run_id: Mapped[str] = mapped_column(
+        ForeignKey("multi_agent_runs.id", ondelete="CASCADE"), index=True
+    )
+    task_id: Mapped[str] = mapped_column(String(120))
+    kind: Mapped[str] = mapped_column(String(32), default="agent")
+    agent_id: Mapped[str] = mapped_column(String(64), default="orchestrator")
+    prompt: Mapped[str] = mapped_column(Text, default="")
+    command: Mapped[str] = mapped_column(Text, default="")
+    depends_on: Mapped[list] = mapped_column(JSON, default=list)
+    status: Mapped[str] = mapped_column(String(32), default="queued", index=True)
+    result: Mapped[dict | list | str | None] = mapped_column(JSON)
+    error: Mapped[str | None] = mapped_column(Text)
+    attempts: Mapped[int] = mapped_column(Integer, default=0)
+    max_attempts: Mapped[int] = mapped_column(Integer, default=1)
+    idempotency_key: Mapped[str] = mapped_column(String(200), default="")
+    checkpoint: Mapped[dict] = mapped_column(JSON, default=dict)
+    agent_run_id: Mapped[str | None] = mapped_column(String(64))
+    started_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    finished_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+    run: Mapped[MultiAgentRun] = relationship(back_populates="tasks")
 
 
 class TaskItem(TimestampMixin, Base):

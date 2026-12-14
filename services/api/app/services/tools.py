@@ -13,7 +13,7 @@ from typing import Any
 from ..config import settings
 from ..models import AgentRun, ApprovalRequest
 from .browser import BrowserError, fetch_page, run_browser_steps
-from .github import GitHubError, repo_overview, review_pull_request
+from .github import GitHubError, perform_authorized_write, repo_overview, review_pull_request
 from .path_guard import PathGuard, detect_language, safe_relative_path
 from .permissions import classify_command
 from .screenshots import ScreenshotError, capture_screen
@@ -220,6 +220,53 @@ TOOL_SCHEMAS: dict[str, dict[str, Any]] = {
             },
         },
     },
+    "github_write": {
+        "type": "function",
+        "function": {
+            "name": "github_write",
+            "description": (
+                "Perform an authorized GitHub write on this project's origin remote: create_issue, "
+                "create_pull_request, or add_comment. Requires 'Allow GitHub writes' in Settings → "
+                "Permissions and a token with repo scope; the token is never exposed to the agent."
+            ),
+            "parameters": {
+                "type": "object",
+                "properties": {
+                    "operation": {"type": "string", "enum": ["create_issue", "create_pull_request", "add_comment"]},
+                    "title": {"type": "string"},
+                    "body": {"type": "string"},
+                    "labels": {"type": "array", "items": {"type": "string"}},
+                    "head": {"type": "string"},
+                    "base": {"type": "string"},
+                    "issue_number": {"type": "integer"},
+                },
+                "required": ["operation"],
+            },
+        },
+    },
+    "computer_use": {
+        "type": "function",
+        "function": {
+            "name": "computer_use",
+            "description": (
+                "Operate the Windows desktop: list_windows, inspect_ui (UI Automation elements), "
+                "activate_window, capture, click, move, key_press, hotkey, type_text, launch_app "
+                "(allowlisted apps only, and launch_app requires confirmed=true from the user). "
+                "Requires computer use enabled in Settings → Permissions and the emergency stop clear."
+            ),
+            "parameters": {
+                "type": "object",
+                "properties": {
+                    "action": {
+                        "type": "string",
+                        "enum": ["list_windows", "inspect_ui", "activate_window", "capture", "click", "double_click", "move", "key_press", "hotkey", "type_text", "launch_app"],
+                    },
+                    "params": {"type": "object", "description": "Action parameters, e.g. {\"title_contains\": \"Notepad\"}, {\"x\": 100, \"y\": 200}, {\"keys\": [\"ctrl\", \"s\"]}"},
+                },
+                "required": ["action"],
+            },
+        },
+    },
     "screenshot": {
         "type": "function",
         "function": {
@@ -380,6 +427,34 @@ class ToolExecutor:
                     json.dumps(result, indent=2)[:20000],
                     result,
                 )
+            if name == "github_write":
+                if not self.permissions.get("allow_github_writes"):
+                    return ToolResult(
+                        False,
+                        "GitHub writes are disabled. Enable 'Allow GitHub writes' in Settings → Permissions.",
+                    )
+                operation = str(arguments.get("operation") or "")
+                fields = {key: value for key, value in arguments.items() if key != "operation" and value is not None}
+                try:
+                    result = await perform_authorized_write(self.root, operation, fields)
+                except GitHubError as exc:
+                    return ToolResult(False, str(exc))
+                return ToolResult(True, json.dumps(result, indent=2)[:20000], result)
+            if name == "computer_use":
+                if not self.permissions.get("allow_computer_use"):
+                    return ToolResult(
+                        False,
+                        "Computer use is disabled. Enable it in Settings → Permissions.",
+                    )
+                from .computer_use import ComputerUseError, perform_action
+
+                action = str(arguments.get("action") or "")
+                params = arguments.get("params") if isinstance(arguments.get("params"), dict) else {}
+                try:
+                    result = await perform_action(self.db, action, params)
+                except ComputerUseError as exc:
+                    return ToolResult(False, str(exc))
+                return ToolResult(True, json.dumps(result, indent=2)[:20000], result)
             if name == "screenshot":
                 if not self.permissions.get("allow_screenshots"):
                     return ToolResult(
