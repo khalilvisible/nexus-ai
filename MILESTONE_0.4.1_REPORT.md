@@ -5,10 +5,10 @@ Base commit (0.4.0): `bd3674b` — "0.4.0 Universal Model Hub: gateway, Smart
 Router, fallback, council, benchmarks" (58 files, +5893/−146) on top of
 `dc91047` (0.4.0 Persistent Intelligence).
 
-**Verdict: NOT release-ready.** Mandatory external validation (real Ollama,
-live cloud providers, clean-VM install) remains incomplete on this machine.
-Everything that could be verified locally was verified; nothing below claims
-otherwise.
+**Verdict: NOT release-ready yet.** Real Ollama validation now passes
+(Phase 3, follow-up executed the same day), but live cloud providers,
+clean-VM install, code signing and a GitHub Actions run remain outstanding.
+Nothing below claims otherwise.
 
 ## Phase 1 — Protected implementation ✅
 
@@ -37,23 +37,45 @@ Coverage includes provider adapters, gateway, agent executor (incl. the
 gateway-routed loop and cancellation), ledger, routing, fallback and
 multi-model council/pipeline tests.
 
-## Phase 3 — Real Ollama gateway validation ❌ BLOCKED (not faked)
+## Phase 3 — Real Ollama gateway validation ✅ DONE (after follow-up install)
 
-Ollama is **not installed on this machine** (`ollama.exe` absent; stale PATH
-entry only), its server does not answer on `127.0.0.1:11434`, and no other
-local inference server is running (LM Studio/Jan binaries exist but servers
-down, no model inventory confirmed — checked ports 1234/1337/8080/8000).
+Initially blocked: Ollama was not installed on this machine. It was then
+installed (`winget install Ollama.Ollama`, v0.40.22), `qwen2.5:1.5b` pulled
+(986 MB, tool-capable), and the full live sequence executed for real via
+`scripts/live_gateway_validation.py` (now kept in-repo for repeatability):
 
-Therefore items 1–12 (discovery, gateway chat, streaming, agent executor,
-tool calling, auto-routing, ledger attribution, cancellation, disconnect,
-real dev task) were **not** executed live. The gated harness exists and
-stays skipped: `NEXUS_LIVE_OLLAMA_URL=http://127.0.0.1:11434 pytest
-tests/test_live_provider.py`. To unblock: install Ollama (or start
-LM Studio/Jan with a tool-capable model served on its OpenAI-compatible
-port) and re-run with that env var.
+1. **Discovery** — 1 model found/registered (`live-ollama-gw::qwen2.5:1.5b`),
+   capabilities `{tools: true, vision: false}` detected.
+2. **Selection + direct gateway chat** — reply "pong", usage
+   `{prompt_tokens: 36, completion_tokens: 2}`, ledger `succeeded/free_local`.
+3. **Streaming** — gated adapter test passes live:
+   `NEXUS_LIVE_OLLAMA_URL=http://127.0.0.1:11434 pytest
+   tests/test_live_provider.py` → **1 passed** (chat+stream), 1 skipped (no
+   OpenAI-compatible cloud env).
+4. **Tool-schema passthrough + real tool calling** — gateway call with a
+   `write_file` schema returned a real model-emitted tool call
+   `{path: hello.txt, content: bonjour}`.
+5. **Agent Executor via Gateway (real dev task)** — run `completed`:
+   model called `write_file`, `hello.txt` exists on disk containing exactly
+   `bonjour`; 4 iterations ledgered `agent:{run_id}:1..4`, all `succeeded`,
+   model-attributed, token usage recorded.
+6. **Automatic routing / per-iteration selection** — second run with
+   `model_id=auto:local_only` also `completed`, created `auto.txt`
+   (`routed`), attribution followed the selected model.
+7. **Cancellation** — mid-generation cancel propagated as
+   `CancelledError`; attempt ledgered `failed_billing_unknown`.
+8. **Provider disconnection** — direct call to a dead local endpoint
+   (`127.0.0.1:59997`) failed honestly: `GatewayError` "All connection
+   attempts failed", ledger `failed_zero_usage` (local endpoint: nothing
+   can be billed); the auto-routed call then succeeded on Ollama.
+   (In-call fallback ordering is additionally unit-proven in Phase 4;
+   the router ranked the healthy model first here despite the dead one
+   being offered, so no second attempt was needed.)
 
-What is proven instead: the same paths against fake adapters and loopback
-HTTP servers (175→182 tests), plus the packaged-backend smoke (Phase 6).
+All generated files and command executions above are real (model-generated
+tool calls, files verified on disk). The 1.5B model's tool use is basic;
+larger models will be more reliable — that is a model-capability limit,
+not a gateway defect.
 
 ## Phase 4 — Fallback & billing reliability ✅ (controlled adapters)
 
@@ -151,8 +173,8 @@ entry; version bumped to 0.4.1 (see Phase 6).
 |---|---|---|
 | 1 | Existing 0.4.0 features functional | ✅ regression green |
 | 2 | Agent Executor reliably through Gateway | ✅ (incl. cancellation fix) |
-| 3 | Real Ollama tests pass | ❌ **blocked — Ollama not installed here** |
-| 4 | Tool calls preserved | ✅ (fake-adapter + gateway passthrough tests; live Ollama tool call pending #3) |
+| 3 | Real Ollama tests pass | ✅ live validation executed (Phase 3; qwen2.5:1.5b) |
+| 4 | Tool calls preserved | ✅ (passthrough tests + live Ollama tool calls in Phase 3) |
 | 5 | Routing/fallback correct | ✅ controlled tests |
 | 6 | Billing ambiguity honest | ✅ |
 | 7 | All regression tests pass | ✅ 182 passed / 8 skipped (skips are the live gates) |
@@ -161,11 +183,11 @@ entry; version bumped to 0.4.1 (see Phase 6).
 
 ## Remaining blockers (in order)
 
-1. Install/start a local model server (Ollama recommended) and run the
-   gated live suite (Phase 3) — blocks criterion 3.
-2. Provide at least one cloud API key via Settings/env and run live cloud
-   validation (Phase 5).
-3. Push the branch and execute `windows-build.yml` on GitHub Actions.
-4. Clean-Windows-VM install test; code-signing certificate for release.
-5. Optional real Google OAuth client (`NEXUS_GOOGLE_CLIENT_ID/SECRET`) to
+1. Provide at least one cloud API key via Settings/env and run live cloud
+   validation (Phase 5) — the main remaining external gate.
+2. Push the branch and execute `windows-build.yml` on GitHub Actions.
+3. Clean-Windows-VM install test; code-signing certificate for release.
+4. Optional real Google OAuth client (`NEXUS_GOOGLE_CLIENT_ID/SECRET`) to
    exercise the pending→connected transition end to end.
+5. Optional: re-run Phase 3 with a larger tool-capable model (e.g.
+   qwen2.5:7b / llama3.1) for stronger live tool-calling evidence.

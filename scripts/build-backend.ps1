@@ -3,8 +3,12 @@ $ErrorActionPreference = "Stop"
 $Root = Split-Path -Parent $PSScriptRoot
 $Venv = "$Root/services/api/.venv-build"
 
+# Prefer the py launcher: bare `python` is often the Microsoft Store stub.
+$PyLauncher = "python"
+if (Get-Command py -ErrorAction SilentlyContinue) { $PyLauncher = "py" }
+
 if (-not (Test-Path "$Venv/Scripts/python.exe")) {
-  python -m venv $Venv
+  if ($PyLauncher -eq "py") { py -3 -m venv $Venv } else { python -m venv $Venv }
 }
 
 & "$Venv/Scripts/python.exe" -m pip install --upgrade pip

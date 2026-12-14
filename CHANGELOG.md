@@ -26,7 +26,13 @@ All notable changes to NEXUS AI are documented here. The format follows [Keep a 
 
 ## [0.4.1] — 2026-12-14
 
+### Added
+
+- Real Ollama Phase-3 validation executed after installing Ollama locally (qwen2.5:1.5b): discovery, gateway chat, streaming (gated live test), real tool calling, two completed agent runs through the gateway with files verified on disk, per-iteration auto-routing, cancellation and disconnection handling — evidence in `MILESTONE_0.4.1_REPORT.md`. Repeatable via `scripts/live_gateway_validation.py`.
+
 ### Fixed
+
+- `scripts/build-backend.ps1` now prefers the `py` launcher over bare `python` (often the Microsoft Store stub) when creating `.venv-build`.
 
 - Gateway cancellation: `asyncio.CancelledError` is now explicitly re-raised after ledgering the attempt as `failed_billing_unknown` (on runtimes where it is an `Exception` subclass it was previously swallowed into a generic gateway error). Phase-4 reliability tests added: 429 fallback without billing ambiguity, timeout-after-transmission non-duplication across candidates, auth abort, invalid-model rejection, cancellation propagation.
 - Gmail integration status now derives honest states (`not_configured`, `oauth_pending`, `connected`, `permission_revoked`, `connection_error`) from configuration/token presence; identity scopes only, mail access always off.
